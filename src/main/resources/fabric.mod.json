@@ -1,0 +1,6 @@
+{
+ "schemaVersion":1,"id":"advancednotes","version":"1.0.0+1.21.1","name":"Advanced Notes",
+ "license":"MIT","icon":"assets/advancednotes/textures/block/advanced_noteblock.png",
+ "environment":"*","entrypoints":{"main":["notes.Notes"],"client":["notes.Editor"]},
+ "depends":{"fabricloader":">=0.16.14","minecraft":"1.21.1","java":">=21","fabric-api":"*"}
+}

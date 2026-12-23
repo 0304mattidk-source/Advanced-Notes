@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "advancednotes:block/advanced_noteblock",
+      "x": 0,
+      "y": 0
+    },
+    "facing=south": {
+      "model": "advancednotes:block/advanced_noteblock",
+      "x": 0,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "advancednotes:block/advanced_noteblock",
+      "x": 0,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "advancednotes:block/advanced_noteblock",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up": {
+      "model": "advancednotes:block/advanced_noteblock",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "advancednotes:block/advanced_noteblock",
+      "x": 90,
+      "y": 0
+    }
+  }
+}

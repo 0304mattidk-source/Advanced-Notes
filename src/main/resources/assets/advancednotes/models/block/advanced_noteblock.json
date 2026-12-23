@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "pad": "advancednotes:block/advanced_noteblock",
+    "particle": "advancednotes:block/advanced_noteblock"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        1,
+        14
+      ],
+      "to": [
+        13,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#pad",
+          "uv": [
+            2,
+            1,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#pad",
+          "uv": [
+            3,
+            12,
+            4,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#pad",
+          "uv": [
+            3,
+            12,
+            4,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#pad",
+          "uv": [
+            3,
+            12,
+            4,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#pad",
+          "uv": [
+            3,
+            12,
+            4,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#pad",
+          "uv": [
+            3,
+            12,
+            4,
+            14
+          ]
+        }
+      }
+    }
+  ]
+}
