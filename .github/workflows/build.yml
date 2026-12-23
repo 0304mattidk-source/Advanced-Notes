@@ -20,3 +20,32 @@ jobs:
           name: Advanced-Notes-1.21.1
           path: build/libs/advanced-notes-*.jar
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Advanced-Notes-1.21.1
+          path: dist
+      - name: Publish Fabric JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          jars=(dist/advanced-notes-*.jar)
+          test "${#jars[@]}" -eq 1
+          unzip -tq "${jars[0]}"
+          tag="build-${GITHUB_RUN_NUMBER}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${jars[0]}" --clobber
+          else
+            gh release create "$tag" "${jars[0]}" --target "$GITHUB_SHA" \
+              --title "Advanced Notes • Fabric 1.21.1 • Build #$GITHUB_RUN_NUMBER" \
+              --notes "Download the JAR under Assets. Requires Java 21, Fabric Loader and Fabric API for Minecraft 1.21.1 on both client and server."
+          fi

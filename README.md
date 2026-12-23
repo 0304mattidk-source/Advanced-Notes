@@ -10,7 +10,7 @@ A Minecraft 1.21.1 Fabric mod for writable checklists and pixel drawings. No Cre
 
 Use Java 21, Fabric Loader 0.16.14 or newer and Fabric API for 1.21.1. Install Fabric API and the Advanced Notes JAR in the mods folder on the client and the dedicated server. For singleplayer, install both on the client.
 
-Open [Actions](../../actions/workflows/build.yml), pick a successful build, download **Advanced-Notes-1.21.1** under Artifacts and extract the JAR. To build locally, run `./gradlew build` (Windows `gradlew.bat build`). The output goes to `build/libs`.
+Download the JAR directly from [the latest release](https://github.com/0304mattidk-source/Advanced-Notes/releases/latest) under Assets. Each successful push build on main publishes a new release. To build locally, run `./gradlew build` (Windows `gradlew.bat build`). The output goes to `build/libs`.
 
 ## Play
 
