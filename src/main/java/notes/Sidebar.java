@@ -1,0 +1,19 @@
+package notes;
+
+/** Pixel positions relative to the upper left corner of the sliding panel. */
+final class Sidebar {
+    static final int X=-90,Y=-25,WIDTH=74,HEIGHT=227;
+    static final int PRIMARY=36,SECONDARY=55,OPTIONS=52,INK=89,PAPER=107,
+        PALETTE=127,HEX=166,APPLY=184,LINES=206;
+    static boolean row(int x,int y,int top){
+        return x>=5 && x<69 && y>=top && y<top+15;
+    }
+    static int swatch(int x,int y){
+        int u=x-6,v=y-PALETTE;
+        if(u<0 || u>=65 || v<0 || v>=36 || u%13>=11 || v%12>=10)return 0;
+        return 1+u/13+5*(v/12);
+    }
+    static int sizeAt(int x){
+        return 1+2*Math.round(Math.clamp(x-11,0,52)/13f);
+    }
+}

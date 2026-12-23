@@ -1,0 +1,37 @@
+package notes;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static notes.Sidebar.*;
+
+class SidebarTest {
+    @Test void panelFitsSmallestGuiAndMatchesBoard(){
+        int left=(320-Page.W)/2,top=(240-Page.H)/2+4;
+        assertTrue(left+X-1>=0 && top+Y-1>=0 && top+Y+HEIGHT+2<=240);
+        assertTrue(X+WIDTH+1 < -13);
+        assertEquals(-25,Y);
+        assertEquals(Page.H+51,HEIGHT);
+    }
+
+    @Test void swatchesMatchVisiblePixels(){
+        for(int i=0;i<15;i++){
+            int x=6+i%5*13,y=PALETTE+i/5*12;
+            assertEquals(i+1,swatch(x,y));
+            assertEquals(i+1,swatch(x+10,y+9));
+            assertEquals(0,swatch(x+11,y));
+            assertEquals(0,swatch(x,y+10));
+        }
+    }
+
+    @Test void controlRowsDoNotOverlap(){
+        for(int y=0;y<HEIGHT;y++){
+            int hits=swatch(6,y)==0?0:1;
+            for(int top:new int[]{PRIMARY,SECONDARY,INK,PAPER,HEX,APPLY,LINES})
+                if(row(6,y,top))hits++;
+            assertTrue(hits<=1);
+        }
+        for(int i=0;i<5;i++)assertEquals(1+2*i,sizeAt(11+i*13));
+        assertEquals(1,sizeAt(-100));
+        assertEquals(9,sizeAt(200));
+    }
+}
