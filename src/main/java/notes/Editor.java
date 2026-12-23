@@ -48,7 +48,7 @@ public class Editor implements ClientModInitializer {
             pages=Page.decode(edit.data(),pro);
             p=pages[0];
         }
-        protected void init(){left=(width-W)/2+(pro?10:0);top=(height-H)/2+4;}
+        protected void init(){left=(width-W)/2;top=(height-H)/2+4;}
         public boolean shouldPause(){return false;}
         public void close(){
             try {
@@ -91,7 +91,6 @@ public class Editor implements ClientModInitializer {
                 int font=style>>4;
                 if(font==3)run.styled(s->s.withFont(net.minecraft.util.Identifier.ofVanilla("uniform")));
                 else if(font!=0)run.formatted(font==1?Formatting.BOLD:Formatting.ITALIC);
-                if((p.checked&(1<<r))!=0)run.formatted(Formatting.STRIKETHROUGH);
                 result.append(run);
                 i=j;
             }
@@ -110,6 +109,20 @@ public class Editor implements ClientModInitializer {
                 last=next;cursor++;
             }
         }
+        void strike(DrawContext g,int r){
+            // Mix each ink with 25% white, preserving the selected text colors.
+            g.getMatrices().translate(0,0,1);
+            int x=0;
+            for(int i=0;i<p.lines[r].length();){
+                int slot=p.styles[r][i]&15;
+                do {i++;} while(i<p.lines[r].length() && (p.styles[r][i]&15)==slot);
+                int next=measure(r,i);
+                int ink=p.palette[slot];
+                int lighter=ink+(((~ink)&0x00fcfcfc)>>>2);
+                g.fill(x,4,next,5,lighter);
+                x=next;
+            }
+        }
         void renderText(DrawContext g,int contrast){
             for(int r=0;r<ROWS;r++){
                 int y=r*16+4;
@@ -122,6 +135,7 @@ public class Editor implements ClientModInitializer {
                 g.getMatrices().translate(13,y,0);
                 g.getMatrices().scale(scale,1,1);
                 g.drawText(textRenderer,styled(r,p.lines[r].length()),0,0,WHITE,false);
+                if((p.checked&(1<<r))!=0)strike(g,r);
                 g.getMatrices().pop();
                 if(tool==0 && r==row && !selected() && System.currentTimeMillis()%1000<600){
                     int cx=13+Math.round(measure(row,cursor)*scale);
@@ -129,11 +143,12 @@ public class Editor implements ClientModInitializer {
                 }
             }
         }
+        static final int SETTINGS_Y=3, TEXT_COLOR=71, PAPER_COLOR=89, SWATCHES=109, HEX=148, APPLY=165;
         boolean expanded;
         float progress;
         long lastFrame=System.nanoTime();
         float slide(){return progress*progress*(3-2*progress);}
-        int arrow(){return W+14+Math.round(34*slide());}
+        int arrow(){return W+16+Math.round(34*slide());}
         void menus(DrawContext g,int x,int y){
             long now=System.nanoTime();
             float step=(now-lastFrame)/220000000f;
@@ -143,8 +158,8 @@ public class Editor implements ClientModInitializer {
                 float hidden=1-slide();
                 g.enableScissor(0,0,left-13,height);
                 g.getMatrices().push();
-                g.getMatrices().translate(left+73*hidden,top,0);
-                settingsPanel(g,x,y);
+                g.getMatrices().translate(left+73*hidden,top+SETTINGS_Y,0);
+                settingsPanel(g,x,y-SETTINGS_Y);
                 g.getMatrices().pop();
                 g.disableScissor();
                 g.enableScissor(left+W+13,0,width,height);
@@ -173,7 +188,12 @@ public class Editor implements ClientModInitializer {
         }
         void button(DrawContext g,int y,String s){
             panel(g,-81,y,60,14,MID);
-            label(g,s,-51-textRenderer.getWidth(s)/2,y+3,WHITE);
+            int width=textRenderer.getWidth(s);
+            g.getMatrices().push();
+            g.getMatrices().translate(-51,y+3,0);
+            g.getMatrices().scale(Math.min(1f,57f/Math.max(1,width)),1,1);
+            label(g,s,-width/2,0,WHITE);
+            g.getMatrices().pop();
         }
         public void render(DrawContext g,int mx,int my,float delta){
             int x=mx-left,y=my-top;
@@ -246,7 +266,7 @@ public class Editor implements ClientModInitializer {
         int slot(){return paperMode?p.paper:tool==0?p.ink:paint;}
         boolean hasSize(){return tool>=1 && tool<=5;}
         void settingsPanel(DrawContext g,int x,int y){
-            panel(g,-84,-28,67,212,DARK);
+            panel(g,-84,-28,67,H+51,DARK);
             label(g,"Settings",-78,-22,GOLD);
             button(g,-8,p.ruled?"Lines: On":"Lines: Off");
             label(g,TOOLS[tool],-78,12,WHITE);
@@ -265,20 +285,20 @@ public class Editor implements ClientModInitializer {
             if(tool==6)button(g,36,global?"Replace":"Flood");
             if(tool==5)button(g,54,solid?"Solid":"Outline");
             if(tool==3)button(g,54,"Clear art");
-            button(g,71,tool==0?"Text color":"Paint");
-            button(g,165,"Paper");
-            int active=paperMode?165:71;
+            button(g,TEXT_COLOR,tool==0?"Text color":"Paint");
+            button(g,PAPER_COLOR,"Paper color");
+            int active=paperMode?PAPER_COLOR:TEXT_COLOR;
             g.drawBorder(-82,active-1,62,16,GOLD);
             for(int i=0;i<15;i++){
-                int ax=-80+i%5*12,ay=89+i/5*12;
+                int ax=-80+i%5*12,ay=SWATCHES+i/5*12;
                 g.fill(ax,ay,ax+10,ay+10,p.palette[i+1]);
                 if(i+1==slot())g.drawBorder(ax-1,ay-1,12,12,GOLD);
             }
             String rgb=String.format(Locale.ROOT,"%06X",p.palette[slot()]&0xffffff);
-            button(g,128,"#"+(hex==null?rgb:hex+(hex.length()<6?"_":"")));
-            label(g,hex==null?(tool==0 && !paperMode?"Custom":"Edit slot"):hex.length()==6?"Apply":"6 digits",-77,148,GOLD);
+            button(g,HEX,"#"+(hex==null?rgb:hex+(hex.length()<6?"_":"")));
+            label(g,hex==null?(tool==0 && !paperMode?"Custom":"Edit slot"):hex.length()==6?"Apply":"6 digits",-77,APPLY+3,GOLD);
             if(hex!=null && hex.length()==6)
-                g.fill(-34,147,-23,157,0xff000000|Integer.parseInt(hex,16));
+                g.fill(-34,APPLY+2,-23,APPLY+12,0xff000000|Integer.parseInt(hex,16));
             if(fonts){
                 g.getMatrices().push();
                 g.getMatrices().translate(0,0,10);
@@ -342,15 +362,15 @@ public class Editor implements ClientModInitializer {
                 if(tool==5)solid=!solid;
                 if(tool==3){remember();Arrays.fill(p.pixels,(byte)0);p.landscape=false;}
             }
-            if(y>=71 && y<87)paperMode=false;
-            if(y>=165 && y<180)paperMode=true;
-            if(y>=89 && y<125 && x>=-80 && x< -20){
-                int c=1+(x+80)/12+5*((y-89)/12);
+            if(y>=TEXT_COLOR && y<TEXT_COLOR+14)paperMode=false;
+            if(y>=PAPER_COLOR && y<PAPER_COLOR+14)paperMode=true;
+            if(y>=SWATCHES && y<SWATCHES+36 && x>=-80 && x< -20){
+                int c=1+(x+80)/12+5*((y-SWATCHES)/12);
                 if(paperMode || button==1){remember();p.paper=c;}
                 else if(tool==0){remember();format(c,-1);}
                 else paint=c;
             }
-            if(y>=128 && y<160)hex="";
+            if(y>=HEX && y<APPLY+15)hex="";
         }
         public boolean mouseClicked(double mx,double my,int button){
             int x=(int)mx-left,y=(int)my-top;
@@ -358,9 +378,10 @@ public class Editor implements ClientModInitializer {
                 expanded=!expanded;fonts=false;hex=null;return true;
             }
             boolean inside=progress==1 && expanded && x>=-84 && x< -17;
+            if(inside)y-=SETTINGS_Y;
             if(hex!=null){
-                if(inside && y>=145 && y<160){applyHex();return true;}
-                if(inside && y>=128 && y<143){hex="";return true;}
+                if(inside && y>=APPLY && y<APPLY+15){applyHex();return true;}
+                if(inside && y>=HEX && y<HEX+15){hex="";return true;}
                 hex=null;
             }
             if(fonts){

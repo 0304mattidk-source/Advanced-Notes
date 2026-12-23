@@ -31,7 +31,7 @@ Each note has four pages of eleven rows. Click a row to type, press Enter to mov
 - Choose Text and drag across one or more rows to select text. Shift + arrows extends the selection. Ctrl+A selects the page. Copy, cut and paste use plain text.
 - Use the Font dropdown or choose Text color and click a swatch. Changes apply to the selection and subsequent typing. With no selection, existing text is unchanged. Long lines scale to fit.
 - For a custom text color, type six hex digits or paste a value such as #36BCA9 into the hex field. Press Enter or click Apply. This uses a free slot in the 15-color page palette. Escape cancels.
-- Choose Paper to change the background or right-click a swatch. Editing a Paper or Paint palette slot by hex changes all uses of that slot on the page.
+- Choose Paper color to change the background or right-click a swatch. Editing a Paper or Paint palette slot by hex changes all uses of that slot on the page.
 - Select Pencil, Brush, Eraser, Line, Box or Fill on the right. Drag the size slider from 1 to 9 pixels in odd steps. Brush uses a round tip. Box toggles between solid and outline. Fill changes a connected area or replaces a color across the drawing. Clear art keeps the text.
 - Drawing and text are separate. The drawing area is 132 × 176 pixels per page. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
 
