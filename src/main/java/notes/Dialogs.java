@@ -51,7 +51,7 @@ final class Dialogs {
         switch(mode){
             case Templates -> {
                 for(var t:Template.values())add(21+16*t.ordinal(),t.name(),p.template==t,()->{
-                    b.remember();p.template=t;p.ruled=t==Template.Default || t==Template.Lined || t==Template.Shopping;
+                    b.remember();p.template=t;p.invertBoxes=false;p.ruled=t==Template.Default || t==Template.Lined || t==Template.Shopping;
                     close();
                 });
             }
@@ -64,7 +64,7 @@ final class Dialogs {
                 });
                 add(51,"Size: "+new String[]{"Normal","Small","Large"}[p.size[b.row]],false,()->changeRows(p.size));
                 add(73,"Align: "+new String[]{"Left","Center","Right"}[p.alignment[b.row]],false,()->changeRows(p.alignment));
-                add(95,"Checked",(p.checked&(1<<b.row))!=0,()->{b.check();layout();});
+                if(p.hasBox(b.row))add(95,"Checked",p.isChecked(b.row),()->{b.check();layout();});
             }
             case ShapesMenu -> {
                 for(Shapes s:Shapes.values())add(25+s.ordinal()*22,s.name(),s==b.shape,()->{b.shape=s;layout();});

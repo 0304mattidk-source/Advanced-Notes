@@ -13,6 +13,21 @@ final class Page {
     boolean ruled=true,landscape,underline;
     enum Template { Default, Blank, Lined, Checklist, Grid, Dotted, Shopping, Blueprint }
     Template template=Template.Default;
+    // Eleven rows leave spare bits in the existing unsigned short. Zero flags
+    // preserve the template defaults of notes written before 1.5.2.
+    private static final int ROW_MASK=(1<<ROWS)-1, INVERT_BOXES=1<<11, MATCH_INK=1<<12;
+    boolean invertBoxes,matchInk;
+    boolean boxesEnabled(){
+        boolean byDefault=template==Template.Default || template==Template.Checklist || template==Template.Shopping;
+        return byDefault!=invertBoxes;
+    }
+    boolean hasBox(int r){return boxesEnabled() && !lines[r].isBlank();}
+    boolean isChecked(int r){return hasBox(r) && (checked&(1<<r))!=0;}
+    int boxInk(int r){
+        for(int i=0;i<lines[r].length();i++)
+            if(!Character.isWhitespace(lines[r].charAt(i)))return styles[r][i]&15;
+        return ink;
+    }
     final byte[] alignment=new byte[ROWS],size=new byte[ROWS];
     static Page[] insert(Page[] pages,int at){
         if(pages.length>=MAX)throw new IllegalStateException();
@@ -42,6 +57,7 @@ final class Page {
         System.arraycopy(styles[r],end,styles[r],next,line.length()-end);
         Arrays.fill(styles[r],start,next,current());
         lines[r]=line.substring(0,start)+insert+line.substring(end);
+        if(lines[r].isBlank())checked&=~(1<<r);
     }
     int colorSlot(int rgb){
         boolean[] used=new boolean[16];
@@ -67,7 +83,7 @@ final class Page {
                 out.writeByte(p.paper);
                 out.writeByte(p.ink);
                 out.writeByte(p.font);
-                out.writeShort(p.checked);
+                out.writeShort((p.checked&ROW_MASK)|(p.invertBoxes?INVERT_BOXES:0)|(p.matchInk?MATCH_INK:0));
                 out.writeBoolean(p.ruled);
                 out.writeByte(p.template.ordinal());
                 out.writeBoolean(p.underline);
@@ -107,7 +123,12 @@ final class Page {
                 }
                 int paper=in.readUnsignedByte(),ink=in.readUnsignedByte(),font=in.readUnsignedByte();
                 if(paper<1 || paper>15 || ink<1 || ink>15 || font>3) throw new IOException();
-                p.checked=in.readUnsignedShort();
+                int flags=in.readUnsignedShort();
+                p.checked=flags&ROW_MASK;
+                if(advanced && version>=4){
+                    p.invertBoxes=(flags&INVERT_BOXES)!=0;
+                    p.matchInk=(flags&MATCH_INK)!=0;
+                }
                 boolean ruled=in.readBoolean();
                 if(version>=4){
                     int template=in.readUnsignedByte();

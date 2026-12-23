@@ -5,7 +5,8 @@ final class Sidebar {
     static final int X=-90,Y=-25,WIDTH=74,HEIGHT=227;
     static final int STEP=19,PRIMARY=36,SECONDARY=PRIMARY+STEP,OPTIONS=SECONDARY,INK=89,PAPER=INK+STEP,
         PALETTE=131,HEX=170,APPLY=HEX+STEP,LINES=APPLY+STEP;
-    static final int HEADER=21,SOUND=239,TEMPLATE=SOUND+STEP,ADD_PAGE=TEMPLATE+STEP,DELETE_PAGE=ADD_PAGE+STEP,LINKS=DELETE_PAGE+STEP;
+    static final int BOXES=LINES+STEP,MATCH=BOXES+STEP,MATCH_HEIGHT=35;
+    static final int HEADER=21,SOUND=MATCH+MATCH_HEIGHT+16,TEMPLATE=SOUND+STEP,ADD_PAGE=TEMPLATE+STEP,DELETE_PAGE=ADD_PAGE+STEP,LINKS=DELETE_PAGE+STEP;
     static final int MAX_SCROLL=LINKS+21-HEIGHT,TRACK=HEIGHT-HEADER-4;
     static final int THUMB=TRACK*TRACK/(TRACK+MAX_SCROLL);
     static int thumbTop(int scroll){return HEADER+2+Math.round(scroll*(TRACK-THUMB)/(float)MAX_SCROLL);}
@@ -14,6 +15,9 @@ final class Sidebar {
     }
     static boolean row(int x,int y,int top){
         return x>=5 && x<69 && y>=top && y<top+15;
+    }
+    static boolean matchRow(int x,int y){
+        return x>=5 && x<69 && y>=MATCH && y<MATCH+MATCH_HEIGHT;
     }
     static int swatch(int x,int y){
         int u=x-6,v=y-PALETTE;

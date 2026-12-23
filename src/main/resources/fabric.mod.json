@@ -1,5 +1,5 @@
 {
- "schemaVersion":1,"id":"advancednotes","version":"1.5.1+1.21.1","name":"Advanced Notes",
+ "schemaVersion":1,"id":"advancednotes","version":"1.5.2+1.21.1","name":"Advanced Notes",
  "license":"MIT","icon":"assets/advancednotes/textures/block/advanced_noteblock.png",
  "mixins":[{"config":"advancednotes.client.mixins.json","environment":"client"}],
  "environment":"*","entrypoints":{"main":["notes.Notes"],"client":["notes.Editor"]},

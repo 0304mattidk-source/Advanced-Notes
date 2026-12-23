@@ -35,6 +35,7 @@ Both notes use their original flat icons in the hotbar and inventory and appear 
 - Use the bottom arrows to turn pages. Click the counter to choose a template. New pages appear after the current page. Page deletion is immediate. Undo restores the page while the editor is open. The final page cannot be deleted. Clear art still asks for confirmation.
 - **Default** keeps the original ruled checklist. Try Blank, Lined, Checklist, Grid, Dotted, Shopping or Blueprint. The template affects the current page and preserves existing text and drawings.
 - Click a row to type. Enter moves down. Click a checkbox to strike through a completed task and uncheck it to restore the text.
+- Checkboxes appear only on rows with text. In Advanced Settings, **Checkboxes** below **Lines** hides or restores boxes and strikethroughs on the current page. **Match checkbox color with text color** is off by default. When enabled, the border and tick follow the first non-space character. Selecting a template restores its default checkbox visibility.
 - Undo with Ctrl+Z and redo with Ctrl+Y or Ctrl+Shift+Z. The buttons under the paper do the same thing. Up to 32 changes are kept while the editor is open.
 - **Done** or Escape saves and closes the editor. In a dialog, Escape cancels the dialog first.
 

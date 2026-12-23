@@ -107,7 +107,7 @@ public class Editor implements ClientModInitializer {
             return p.template==Template.Blueprint && slot==1 && rgb==0xff29243b?0xfff3fbff:rgb;
         }
         int background(){return p.template==Template.Blueprint?0xff234575:p.palette[p.paper];}
-        boolean boxes(){return p.template==Template.Default || p.template==Template.Checklist || p.template==Template.Shopping;}
+
         void pattern(DrawContext g,int contrast){
             int color=(contrast&0xffffff)|0x38000000;
             if(p.template==Template.Grid || p.template==Template.Blueprint){
@@ -215,7 +215,7 @@ public class Editor implements ClientModInitializer {
                 g.getMatrices().translate(ox,y+4-4*textScale(r),0);
                 g.getMatrices().scale(scale,textScale(r),1);
                 g.drawText(textRenderer,styled(r,p.lines[r].length()),0,0,WHITE,false);
-                if((p.checked&(1<<r))!=0)strike(g,r);
+                if(p.isChecked(r))strike(g,r);
                 g.getMatrices().pop();
                 if(tool==0 && r==row && !selected() && System.currentTimeMillis()%1000<600){
                     int cx=ox+Math.round(measure(row,cursor)*scale);
@@ -309,11 +309,13 @@ public class Editor implements ClientModInitializer {
             for(int i=0;i<ROWS;i++){
                 int yy=i*16+2;
                 if(p.ruled)g.fill(0,yy+11,W,yy+12,(contrast&0xffffff)|0x30000000);
-                if(tool==0 && boxes() || (p.checked&(1<<i))!=0){
-                    g.drawBorder(1,yy+2,8,8,contrast);
-                    if((p.checked&(1<<i))!=0){
-                        for(int k=0;k<3;k++)g.fill(2+k,yy+5+k,4+k,yy+7+k,0xff289c53);
-                        for(int k=0;k<6;k++)g.fill(4+k,yy+7-k,6+k,yy+9-k,0xff289c53);
+                if(p.hasBox(i) && (tool==0 || p.isChecked(i))){
+                    int border=p.matchInk?visibleInk(p.boxInk(i)):contrast;
+                    int tick=p.matchInk?border:0xff289c53;
+                    g.drawBorder(1,yy+2,8,8,border);
+                    if(p.isChecked(i)){
+                        for(int k=0;k<3;k++)g.fill(2+k,yy+5+k,4+k,yy+7+k,tick);
+                        for(int k=0;k<6;k++)g.fill(4+k,yy+7-k,6+k,yy+9-k,tick);
                     }
                 }
             }
@@ -408,6 +410,9 @@ public class Editor implements ClientModInitializer {
         }
         void toggle(DrawContext g,int x,int y,int at,String text,boolean on){
             field(g,x,y,at,text,false,39);
+            switchKnob(g,at,on);
+        }
+        void switchKnob(DrawContext g,int at,boolean on){
             g.fill(50,at+4,65,at+12,on?0xff438c76:DARK);
             int k=on?58:51;
             g.fill(k,at+5,k+6,at+11,on?0xffbcffdc:0xffb7aabc);
@@ -484,8 +489,14 @@ public class Editor implements ClientModInitializer {
             else if(hex.length()==6)colorRow(g,x,y,APPLY,"Apply",0xff000000|Integer.parseInt(hex,16),true);
             else label(g,"6 digits",9,APPLY+4,WHITE);
             toggle(g,x,y,LINES,"Lines",p.ruled);
-            g.fill(5,225,69,226,0xff63586f);
-            fit(g,"Page "+(index+1)+"/"+pages.length,6,228,61,GOLD);
+            toggle(g,x,y,BOXES,"Checkboxes",p.boxesEnabled());
+            panel(g,5,MATCH,64,MATCH_HEIGHT,Sidebar.matchRow(x,y)?0xff615574:MID);
+            fit(g,"Match checkbox",9,MATCH+4,56,WHITE);
+            fit(g,"color with",9,MATCH+14,56,WHITE);
+            fit(g,"text color",9,MATCH+24,39,WHITE);
+            switchKnob(g,MATCH+20,p.matchInk);
+            g.fill(5,SOUND-14,69,SOUND-13,0xff63586f);
+            fit(g,"Page "+(index+1)+"/"+pages.length,6,SOUND-11,61,GOLD);
             toggle(g,x,y,SOUND,"Sound",sounds);
             field(g,x,y,TEMPLATE,"Template...",false,55);
             if(pages.length<edit.limit())field(g,x,y,ADD_PAGE,"+ Add page",false,55);
@@ -521,7 +532,7 @@ public class Editor implements ClientModInitializer {
             }
         }
         void select(int r){row=Math.clamp(r,0,ROWS-1);cursor=p.lines[row].length();anchor=position();}
-        void check(){click();remember();p.checked^=1<<row;}
+        void check(){if(!p.hasBox(row))return;click();remember();p.checked^=1<<row;}
         void size(int x){sizes[tool]=Sidebar.sizeAt(x);}
         void applyHex(){
             if(hex.length()!=6)return;
@@ -562,6 +573,8 @@ public class Editor implements ClientModInitializer {
             hex=null;
             if(Sidebar.row(x,y,HEX))hex="";
             if(Sidebar.row(x,y,LINES)){remember();p.ruled=!p.ruled;}
+            if(Sidebar.row(x,y,BOXES)){remember();p.invertBoxes=!p.invertBoxes;}
+            if(Sidebar.matchRow(x,y)){remember();p.matchInk=!p.matchInk;}
             if(Sidebar.row(x,y,PRIMARY)){
                 if(hasSize()){sliding=true;size(x);}
                 if(tool==0)fonts=true;
@@ -624,7 +637,7 @@ public class Editor implements ClientModInitializer {
             }
             if(x<0 || y<0 || x>=W || y>=H)return false;
             if(tool==0){
-                if(x<11 && (boxes() || (p.checked&(1<<(y/16)))!=0)){select(y/16);check();}
+                if(x<11 && p.hasBox(y/16)){select(y/16);check();}
                 else{
                     point(x,y);
                     if(!hasShiftDown())anchor=position();
