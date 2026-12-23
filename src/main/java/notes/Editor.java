@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import net.minecraft.sound.SoundEvents;
+import static notes.Dialogs.Mode.*;
 import net.minecraft.util.Formatting;
 import static notes.Page.*;
 import static org.lwjgl.glfw.GLFW.*;
@@ -23,13 +25,14 @@ public class Editor implements ClientModInitializer {
 
     static class Book extends Screen {
         static final int DARK=0xff241e32,MID=0xff4b425c,GOLD=0xffffca59,WHITE=0xfffff6dc;
-        static final String[] TOOLS={"Text","Pencil","Brush","Eraser","Line","Box","Fill"};
+        static final String[] TOOLS={"Text","Pencil","Brush","Eraser","Line","Shapes","Fill"};
         static final String[] FONTS={"Regular","Bold","Italic","Uniform"};
         static final int[][] ICONS={
             {127,73,8,8,8,8,28},{3,7,14,28,56,112,96},{3,6,12,24,112,112,96},
             {12,30,63,126,60,24,127},{1,2,4,8,16,32,64},{127,65,65,65,65,65,127},
             {16,40,68,126,61,25,11}};
         final Notes.Edit edit;
+        final byte[] initial;
         final boolean pro;
         Page[] pages;
         Page p;
@@ -41,13 +44,14 @@ public class Editor implements ClientModInitializer {
         static int center(int i){return H/2+(i-3)*GAP;}
         boolean dragging,solid,global;
         byte[] base;
-        ArrayDeque<byte[]> undo=new ArrayDeque<>();
+
         float[] scale=new float[7];
         Book(Notes.Edit edit) throws IOException {
             super(Text.literal(edit.advanced()?"Advanced Noteblock":"Noteblock"));
             this.edit=edit;
             pro=edit.advanced();
             pages=Page.decode(edit.data(),pro);
+            initial=Page.encode(pages);
             p=pages[0];
         }
         protected void init(){left=(width-W)/2;top=(height-H)/2+4;}
@@ -55,18 +59,87 @@ public class Editor implements ClientModInitializer {
         public void close(){
             try {
                 byte[] data=Page.encode(pages);
-                if(!Arrays.equals(data,edit.data())) ClientPlayNetworking.send(new Notes.Edit(edit.token(),pro,data));
+                if(!Arrays.equals(data,initial)){
+                    for(int i=0;i<data.length;i+=Transfer.PART){
+                        byte[] chunk=Arrays.copyOfRange(data,i,Math.min(data.length,i+Transfer.PART));
+                        ClientPlayNetworking.send(new Notes.Save(edit.token(),i,data.length,chunk));
+                    }
+                }
             } catch(IOException e){throw new IllegalStateException(e);}
             super.close();
         }
-        void remember(){
-            try {undo.push(Page.encode(pages));if(undo.size()>32) undo.removeLast();}
-            catch(IOException e){throw new IllegalStateException(e);}
+        final History history=new History();
+        final Dialogs dialogs=new Dialogs(this);
+        Shapes shape=Shapes.Box;
+        boolean picking;
+        static boolean sounds=true;
+        long lastType;
+        void sound(net.minecraft.sound.SoundEvent event,float pitch,float volume){
+            if(sounds && client!=null)client.getSoundManager().play(
+                net.minecraft.client.sound.PositionedSoundInstance.master(event,pitch,volume));
         }
-        void revert(){
-            if(undo.isEmpty())return;
-            try {pages=Page.decode(undo.pop(),true);p=pages[index];select(row);}
-            catch(IOException e){throw new IllegalStateException(e);}
+        void click(){sound(SoundEvents.UI_BUTTON_CLICK.value(),1.35f,.2f);}
+        void go(int page){
+            index=page;p=pages[index];select(0);
+            sound(SoundEvents.ITEM_BOOK_PAGE_TURN,1f,.45f);
+        }
+        History.State snapshot(){return History.snapshot(pages,index,row,cursor);}
+        void remember(){history.record(snapshot());}
+        void restore(boolean redo){
+            if(!history.available(redo) || dragging)return;
+            var state=history.step(redo,snapshot());
+            try{pages=Page.decode(state.content(),pro);}
+            catch(IOException invalid){throw new IllegalStateException(invalid);}
+            index=state.index();p=pages[index];row=state.row();cursor=state.cursor();anchor=position();
+            picking=false;selecting=false;click();
+        }
+        float textScale(int r){return switch(p.size[r]){case 1->.8f;case 2->1.35f;default->1f;};}
+        int origin(int r){
+            if(p.alignment[r]==0)return 13;
+            int extra=W-15-Math.round(stretch(r)*measure(r,p.lines[r].length()));
+            return 13+extra*p.alignment[r]/2;
+        }
+        int visibleInk(int slot){
+            int rgb=p.palette[slot];
+            return p.template==Template.Blueprint && slot==1 && rgb==0xff29243b?0xfff3fbff:rgb;
+        }
+        int background(){return p.template==Template.Blueprint?0xff234575:p.palette[p.paper];}
+        boolean boxes(){return p.template==Template.Default || p.template==Template.Checklist || p.template==Template.Shopping;}
+        void pattern(DrawContext g,int contrast){
+            int color=(contrast&0xffffff)|0x38000000;
+            if(p.template==Template.Grid || p.template==Template.Blueprint){
+                for(int x=0;x<W;x+=8)g.fill(x,0,x+1,H,color);
+                for(int y=0;y<H;y+=8)g.fill(0,y,W,y+1,color);
+            }else if(p.template==Template.Dotted){
+                for(int y=6;y<H;y+=8)for(int x=4;x<W;x+=8)g.fill(x,y,x+1,y+1,color);
+            }else if(p.template==Template.Shopping){
+                g.fill(11,0,12,H,0x88bf5353);
+                g.fill(0,0,10,H,0x149a6448);
+            }
+        }
+        void sample(int x,int y){
+            int r=y/16,slot=0;
+            if(!p.landscape || (y>=38 && y<137)){
+                int pixel=p.pixels[artY(y)*artWidth()+artX(x)];
+                if(pixel!=0)slot=pixel;
+            }
+            float local=(x-origin(r))/stretch(r);
+            if(Math.abs(y%16-8)<=5 && local>=0 && local<measure(r,p.lines[r].length())){
+                for(int i=0;i<p.lines[r].length();i++)if(local<measure(r,i+1)){
+                    if(p.lines[r].charAt(i)!=' ')slot=p.styles[r][i]&15;
+                    break;
+                }
+            }
+            if(slot==0 && p.template==Template.Blueprint)applyColor(background());
+            else choose(slot==0?p.paper:slot);
+            picking=false;click();
+        }
+        void choose(int c){
+            if(paperMode){
+                remember();p.paper=c;
+                if(p.template==Template.Blueprint)p.template=Template.Grid;
+            }else if(tool==0){remember();format(c,-1);}
+            else paint=c;
         }
         int anchor;
         boolean selecting;
@@ -89,8 +162,9 @@ public class Editor implements ClientModInitializer {
             for(int i=0;i<length;){
                 int style=p.styles[r][i],j=i+1;
                 while(j<length && p.styles[r][j]==style)j++;
-                var run=Text.literal(p.lines[r].substring(i,j)).withColor(p.palette[style&15]&0xffffff);
-                int font=style>>4;
+                var run=Text.literal(p.lines[r].substring(i,j)).withColor(visibleInk(style&15)&0xffffff);
+                if((style&64)!=0)run.formatted(Formatting.UNDERLINE);
+                int font=(style>>4)&3;
                 if(font==3)run.styled(s->s.withFont(net.minecraft.util.Identifier.ofVanilla("uniform")));
                 else if(font!=0)run.formatted(font==1?Formatting.BOLD:Formatting.ITALIC);
                 result.append(run);
@@ -99,10 +173,10 @@ public class Editor implements ClientModInitializer {
             return result;
         }
         int measure(int r,int length){return textRenderer.getWidth(styled(r,length));}
-        float stretch(int r){return Math.min(1f,(W-15f)/Math.max(1,measure(r,p.lines[r].length())));}
+        float stretch(int r){return Math.min(textScale(r),(W-15f)/Math.max(1,measure(r,p.lines[r].length())));}
         void point(int x,int y){
             row=Math.clamp(y/16,0,ROWS-1);
-            float target=(x-13)/stretch(row);
+            float target=(x-origin(row))/stretch(row);
             cursor=0;
             int last=0;
             while(cursor<p.lines[row].length()){
@@ -119,7 +193,7 @@ public class Editor implements ClientModInitializer {
                 int slot=p.styles[r][i]&15;
                 do {i++;} while(i<p.lines[r].length() && (p.styles[r][i]&15)==slot);
                 int next=measure(r,i);
-                int ink=p.palette[slot];
+                int ink=visibleInk(slot);
                 int lighter=ink+(((~ink)&0x00fcfcfc)>>>2);
                 g.fill(x,4,next,5,lighter);
                 x=next;
@@ -128,19 +202,20 @@ public class Editor implements ClientModInitializer {
         void renderText(DrawContext g,int contrast){
             for(int r=0;r<ROWS;r++){
                 int y=r*16+4;
+                int ox=origin(r);
                 float scale=stretch(r);
                 if(tool==0 && start(r)<end(r)){
                     int a=Math.round(measure(r,start(r))*scale),b=Math.round(measure(r,end(r))*scale);
-                    g.fill(13+a,y-2,13+b,y+10,0x885893eb);
+                    g.fill(ox+a,y-2,ox+b,y+10,0x885893eb);
                 }
                 g.getMatrices().push();
-                g.getMatrices().translate(13,y,0);
-                g.getMatrices().scale(scale,1,1);
+                g.getMatrices().translate(ox,y+4-4*textScale(r),0);
+                g.getMatrices().scale(scale,textScale(r),1);
                 g.drawText(textRenderer,styled(r,p.lines[r].length()),0,0,WHITE,false);
                 if((p.checked&(1<<r))!=0)strike(g,r);
                 g.getMatrices().pop();
                 if(tool==0 && r==row && !selected() && System.currentTimeMillis()%1000<600){
-                    int cx=13+Math.round(measure(row,cursor)*scale);
+                    int cx=ox+Math.round(measure(row,cursor)*scale);
                     g.fill(cx,y-1,cx+1,y+9,contrast);
                 }
             }
@@ -194,11 +269,13 @@ public class Editor implements ClientModInitializer {
             g.getMatrices().push();
             g.getMatrices().translate(left,top,0);
             clipboard(g);
-            int contrast=(p.palette[p.paper]&255)+(p.palette[p.paper]>>8&255)*2+(p.palette[p.paper]>>16&255)>540?DARK:WHITE;
+            int bg=background();
+            int contrast=(bg&255)+(bg>>8&255)*2+(bg>>16&255)>540?DARK:WHITE;
+            pattern(g,contrast);
             for(int i=0;i<ROWS;i++){
                 int yy=i*16+2;
                 if(p.ruled)g.fill(0,yy+11,W,yy+12,(contrast&0xffffff)|0x30000000);
-                if(tool==0 || (p.checked&(1<<i))!=0){
+                if(tool==0 && boxes() || (p.checked&(1<<i))!=0){
                     g.drawBorder(1,yy+2,8,8,contrast);
                     if((p.checked&(1<<i))!=0){
                         for(int k=0;k<3;k++)g.fill(2+k,yy+5+k,4+k,yy+7+k,0xff289c53);
@@ -220,6 +297,12 @@ public class Editor implements ClientModInitializer {
             }
             g.getMatrices().pop();
             renderText(g,contrast);
+            if(picking){
+                panel(g,0,-22,W,15,DARK);
+                fit(g,"Pick color  /  Esc to stop",4,-19,W-8,GOLD);
+                if(x>=0 && x<W && y>=0 && y<H)g.drawBorder(x-3,y-3,7,7,contrast);
+            }
+            dialogs.render(g,x,y);
             g.getMatrices().pop();
         }
 
@@ -233,7 +316,7 @@ public class Editor implements ClientModInitializer {
             }
             panel(g,-6,-16,W+12,H+24,0xffc7a576);
             g.fill(-5,-16,W+6,H+6,0xffecd4ab);
-            g.fill(-5,-17,W+5,H+4,p.palette[p.paper]);
+            g.fill(-5,-17,W+5,H+4,background());
             for(int k=0;k<8;k++)g.fill(W+4-k,H-4+k,W+5,H-3+k,0xffd5ba8e);
             // Raised metal jaw and loop.
             int metal=pro?0xffdb9f43:0xffa9afb9;
@@ -248,11 +331,16 @@ public class Editor implements ClientModInitializer {
             g.fill(84,-30,92,-25,0xff68411f);
             g.fill(79,-21,97,-17,metal);
             g.getMatrices().pop();
-            label(g,"<",1,H+12,WHITE);
-            label(g,(index+1)+" / "+COUNT,15,H+12,WHITE);
-            label(g,">",47,H+12,WHITE);
-            label(g,"Undo",66,H+12,WHITE);
-            label(g,"Done",104,H+12,GOLD);
+            panel(g,-8,-21,23,14,MID);
+            fit(g,"Page",-6,-18,19,WHITE);
+            panel(g,117,-21,23,14,MID);
+            label(g,"+",126,-18,pages.length<MAX?GOLD:WHITE);
+            label(g,"<",-5,H+12,WHITE);
+            fit(g,(index+1)+"/"+pages.length,6,H+12,29,WHITE);
+            label(g,">",38,H+12,WHITE);
+            fit(g,"Undo",50,H+12,24,history.available(false)?WHITE:0xffcbac82);
+            fit(g,"Redo",79,H+12,24,history.available(true)?WHITE:0xffcbac82);
+            label(g,"Done",110,H+12,GOLD);
         }
 
         int slot(){return paperMode?p.paper:tool==0?p.ink:paint;}
@@ -292,7 +380,7 @@ public class Editor implements ClientModInitializer {
                 label(g,"Font",6,24,WHITE);
                 field(g,x,y,PRIMARY,FONTS[p.font],fonts,46);
                 for(int i=0;i<4;i++)g.fill(56+i,PRIMARY+6+i,63-i,PRIMARY+7+i,WHITE);
-                toggle(g,x,y,SECONDARY,"Checked",(p.checked&(1<<row))!=0);
+                field(g,x,y,SECONDARY,"Style...",false,55);
             }else if(hasSize()){
                 int size=sizes[tool];
                 label(g,"Size",6,24,WHITE);
@@ -303,7 +391,7 @@ public class Editor implements ClientModInitializer {
                 for(int i=0;i<5;i++)g.fill(11+13*i,46,12+13*i,48,0xffa196ad);
                 panel(g,thumb-3,38,7,10,sliding?GOLD:WHITE);
                 if(tool==3)field(g,x,y,SECONDARY,"Clear art",false,55);
-                else if(tool==5)toggle(g,x,y,SECONDARY,"Solid",solid);
+                else if(tool==5)field(g,x,y,SECONDARY,shape.name()+"...",false,55);
                 else{
                     g.fill(5,55,69,70,p.palette[p.paper]);
                     for(int i=0;i<49;i++){
@@ -319,9 +407,9 @@ public class Editor implements ClientModInitializer {
             }
             g.fill(5,75,69,76,0xff63586f);
             label(g,"Colors",6,78,GOLD);
-            if(tool!=3)colorRow(g,x,y,INK,tool==0?"Text color":"Paint",p.palette[tool==0?p.ink:paint],!paperMode);
+            if(tool!=3)colorRow(g,x,y,INK,tool==0?"Text color":"Paint",tool==0?visibleInk(p.ink):p.palette[paint],!paperMode);
             else label(g,"Page only",7,92,WHITE);
-            colorRow(g,x,y,PAPER,"Paper color",p.palette[p.paper],paperMode);
+            colorRow(g,x,y,PAPER,"Paper color",background(),paperMode);
             for(int i=0;i<15;i++){
                 int a=6+i%5*13,b=PALETTE+i/5*12;
                 g.fill(a,b,a+11,b+10,p.palette[i+1]);
@@ -334,7 +422,12 @@ public class Editor implements ClientModInitializer {
             }
             String rgb=String.format(Locale.ROOT,"%06X",p.palette[slot()]&0xffffff);
             field(g,x,y,HEX,"#"+(hex==null?rgb:hex+(hex.length()<6?"_":"")),hex!=null,54);
-            if(hex==null)field(g,x,y,APPLY,"Edit HEX",false,55);
+            if(hex==null){
+                panel(g,5,APPLY,34,15,MID);
+                fit(g,"Wheel",8,APPLY+4,28,WHITE);
+                panel(g,42,APPLY,27,15,picking?GOLD:MID);
+                fit(g,"Pick",46,APPLY+4,20,picking?DARK:WHITE);
+            }
             else if(hex.length()==6)colorRow(g,x,y,APPLY,"Apply",0xff000000|Integer.parseInt(hex,16),true);
             else label(g,"6 digits",9,APPLY+4,WHITE);
             g.fill(5,202,69,203,0xff63586f);
@@ -367,23 +460,24 @@ public class Editor implements ClientModInitializer {
             }
         }
         void select(int r){row=Math.clamp(r,0,ROWS-1);cursor=p.lines[row].length();anchor=position();}
-        void check(){remember();p.checked^=1<<row;}
+        void check(){click();remember();p.checked^=1<<row;}
         void size(int x){sizes[tool]=Sidebar.sizeAt(x);}
         void applyHex(){
             if(hex.length()!=6)return;
+            if(applyColor(0xff000000|Integer.parseInt(hex,16)))hex=null;
+        }
+        boolean applyColor(int rgb){
+            int free=p.colorSlot(rgb);
+            if(free<0){
+                client.player.sendMessage(Text.literal("All 15 colors are in use on this page."),true);
+                return false;
+            }
             remember();
-            int rgb=0xff000000|Integer.parseInt(hex,16);
-            if(!paperMode && tool==0){
-                int free=p.colorSlot(rgb);
-                if(free<0){
-                    undo.pop();
-                    client.player.sendMessage(Text.literal("All 15 colors are in use on this page."),true);
-                    return;
-                }
-                p.palette[free]=rgb;
-                format(free,-1);
-            }else p.palette[slot()]=rgb;
-            hex=null;
+            p.palette[free]=rgb;
+            if(paperMode){p.paper=free;if(p.template==Template.Blueprint)p.template=Template.Grid;}
+            else if(tool==0)format(free,-1);
+            else paint=free;
+            return true;
         }
         void settingClick(int x,int y,int button){
             if(fonts){
@@ -394,8 +488,9 @@ public class Editor implements ClientModInitializer {
                 if(Sidebar.row(x,y,PRIMARY))return;
             }
             if(Sidebar.row(x,y,APPLY)){
-                if(hex==null)hex="";
-                else applyHex();
+                if(hex!=null)applyHex();
+                else if(x<41)dialogs.show(WheelMenu);
+                else picking=!picking;
                 return;
             }
             hex=null;
@@ -407,46 +502,59 @@ public class Editor implements ClientModInitializer {
                 if(tool==6)global=false;
             }
             if(Sidebar.row(x,y,SECONDARY)){
-                if(tool==0)check();
-                if(tool==5)solid=!solid;
+                if(tool==0)dialogs.show(Style);
+                if(tool==5)dialogs.show(ShapesMenu);
                 if(tool==6)global=true;
-                if(tool==3){remember();Arrays.fill(p.pixels,(byte)0);p.landscape=false;}
+                if(tool==3)dialogs.show(Clear);
             }
             if(tool!=3 && Sidebar.row(x,y,INK))paperMode=false;
             if(Sidebar.row(x,y,PAPER))paperMode=true;
             int c=Sidebar.swatch(x,y);
             if(c!=0){
-                if(paperMode || button==1){remember();p.paper=c;}
-                else if(tool==0){remember();format(c,-1);}
-                else paint=c;
+                boolean old=paperMode;
+                if(button==1)paperMode=true;
+                choose(c);paperMode=old;
             }
         }
         public boolean mouseClicked(double mx,double my,int button){
             int x=(int)mx-left,y=(int)my-top;
+            if(dialogs.open()){dialogs.click(x,y);click();return true;}
+            if(picking){
+                if(x>=0 && x<W && y>=0 && y<H && button==0)sample(x,y);
+                else picking=false;
+                return true;
+            }
             if(pro && x>=arrow() && x<arrow()+14 && Math.abs(y-H/2)<=12){
-                expanded=!expanded;fonts=false;hex=null;return true;
+                click();expanded=!expanded;fonts=false;hex=null;return true;
             }
             if(progress==1 && expanded && x>=X && x<X+WIDTH && y>=Y && y<Y+HEIGHT){
-                settingClick(x-X,y-Y,button);return true;
+                click();settingClick(x-X,y-Y,button);return true;
             }
             hex=null;fonts=false;
-            if(y>=H+8 && y<H+24 && x>=-4 && x<W+4){
-                if(x>=99){close();return true;}
-                if(x>=61 && x<96){revert();return true;}
-                if(x<13 || (x>=41 && x<58)){
-                    index=Math.floorMod(index+(x<13?-1:1),COUNT);
-                    p=pages[index];select(0);
+            if(y>=-22 && y< -6){
+                if(x>=-9 && x<16){dialogs.show(Pages);click();return true;}
+                if(x>=116 && x<=141){
+                    if(pages.length<MAX){remember();pages=Page.insert(pages,index+1);go(index+1);}
+                    else dialogs.show(Pages);
+                    return true;
                 }
+            }
+            if(y>=H+8 && y<H+24 && x>=-10 && x<W+8){
+                if(x>=106)close();
+                else if(x>=76)restore(true);
+                else if(x>=47)restore(false);
+                else if(x>=4 && x<35)dialogs.show(Pages);
+                else go(Math.floorMod(index+(x<4?-1:1),pages.length));
                 return true;
             }
             if(expanded && progress==1 && Math.abs(x-W-30)<15){
                 for(int i=0;i<7;i++)if(Math.abs(y-center(i))<15){
-                    tool=i;paperMode=tool==3;return true;
+                    click();tool=i;paperMode=tool==3;return true;
                 }
             }
             if(x<0 || y<0 || x>=W || y>=H)return false;
             if(tool==0){
-                if(x<11){select(y/16);check();}
+                if(x<11 && (boxes() || (p.checked&(1<<(y/16)))!=0)){select(y/16);check();}
                 else{
                     point(x,y);
                     if(!hasShiftDown())anchor=position();
@@ -466,8 +574,9 @@ public class Editor implements ClientModInitializer {
             }
             return true;
         }
-        public boolean mouseReleased(double x,double y,int b){selecting=sliding=dragging=false;return true;}
+        public boolean mouseReleased(double x,double y,int b){selecting=sliding=dragging=false;dialogs.release();return true;}
         public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+            if(dialogs.open()){dialogs.move((int)x-left,(int)y-top);return true;}
             if(sliding){size((int)x-left-X);return true;}
             if(selecting){point((int)x-left,(int)y-top);return true;}
             if(!dragging)return false;
@@ -481,14 +590,8 @@ public class Editor implements ClientModInitializer {
         void draw(int x,int y){
             int W=artWidth(),H=artHeight();
             if(tool>=4)System.arraycopy(base,0,p.pixels,0,base.length);
-            if(tool==5){
-                if(solid){
-                    for(int j=Math.min(sy,y);j<=Math.max(sy,y);j++)
-                        Arrays.fill(p.pixels,j*W+Math.min(sx,x),j*W+Math.max(sx,x)+1,(byte)paint);
-                }else{
-                    line(sx,sy,x,sy);line(x,sy,x,y);line(x,y,sx,y);line(sx,y,sx,sy);
-                }
-            }else line(sx,sy,x,y);
+            if(tool==5)shape.paint(sx,sy,x,y,solid,this::line);
+            else line(sx,sy,x,y);
             if(tool<4){sx=x;sy=y;}
         }
         void line(int x,int y,int tx,int ty){
@@ -524,6 +627,7 @@ public class Editor implements ClientModInitializer {
             }
         }
         public boolean charTyped(char c,int modifiers){
+            if(dialogs.open() || picking)return true;
             if(hex!=null){
                 if(hex.length()<6 && Character.digit(c,16)>=0)hex+=Character.toUpperCase(c);
                 return true;
@@ -531,14 +635,22 @@ public class Editor implements ClientModInitializer {
             if(tool!=0 || c<32 || c==167 || Character.isSurrogate(c))return false;
             int first=Math.min(anchor,position())/100;
             if(p.lines[first].length()-end(first)+start(first)>=80)return true;
-            if(!selected() && measure(row,p.lines[row].length())>=W-15)return true;
+            if(!selected() && measure(row,p.lines[row].length())*textScale(row)>=W-15)return true;
             remember();
             if(selected())eraseSelection();
+            if(System.nanoTime()-lastType>75000000L){
+                sound(SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(),1.55f,.13f);
+                lastType=System.nanoTime();
+            }
             p.replace(row,cursor,cursor,String.valueOf(c));
             cursor++;anchor=position();
             return true;
         }
         public boolean keyPressed(int key,int scan,int mods){
+            if(dialogs.open() || picking){
+                if(key==GLFW_KEY_ESCAPE){dialogs.close();picking=false;}
+                return true;
+            }
             if(hex!=null){
                 if(key==GLFW_KEY_ESCAPE)hex=null;
                 else if(key==GLFW_KEY_BACKSPACE && !hex.isEmpty())hex=hex.substring(0,hex.length()-1);
@@ -549,7 +661,9 @@ public class Editor implements ClientModInitializer {
                 return true;
             }
             if(key==GLFW_KEY_ESCAPE && fonts){fonts=false;return true;}
-            if(hasControlDown() && key==GLFW_KEY_Z){revert();return true;}
+            if(hasControlDown() && (key==GLFW_KEY_Z || key==GLFW_KEY_Y)){
+                restore(key==GLFW_KEY_Y || hasShiftDown());return true;
+            }
             if(tool!=0)return super.keyPressed(key,scan,mods);
             String s=p.lines[row];
             int oldAnchor=anchor;

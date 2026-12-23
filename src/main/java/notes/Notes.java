@@ -32,22 +32,33 @@ public class Notes implements ModInitializer {
     static final Pad BASIC = new Pad(), PRO = new Pad();
     static BlockEntityType<Sheet> type;
     static final Map<ServerPlayerEntity,Session> sessions = new WeakHashMap<>();
-    static final int LIMIT = 64000;
+    static final int LIMIT = Transfer.LIMIT;
 
     public void onInitialize() {
+        Registry.register(Registries.RECIPE_SERIALIZER,id("copy_note"),CopyRecipe.SERIALIZER);
         register("noteblock",BASIC);
         register("advanced_noteblock",PRO);
         type = Registry.register(Registries.BLOCK_ENTITY_TYPE,id("sheet"),
             FabricBlockEntityTypeBuilder.create(Sheet::new,BASIC,PRO).build());
         PayloadTypeRegistry.playS2C().register(Edit.ID,Edit.CODEC);
-        PayloadTypeRegistry.playC2S().register(Edit.ID,Edit.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(Edit.ID,(edit,ctx)->{
+        PayloadTypeRegistry.playC2S().register(Save.ID,Save.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Save.ID,(edit,ctx)->{
             var p=ctx.player();
             var session=sessions.get(p);
             if(session==null || session.token!=edit.token) return;
+            byte[] data;
+            try {
+                data=session.upload.accept(edit.offset,edit.total,edit.data);
+                if(data==null)return;
+                boolean advanced=session.sheet!=null ? session.sheet.getCachedState().isOf(PRO) : session.stack.isOf(PRO.asItem());
+                Page.decode(data,advanced);
+            } catch(java.io.IOException | IllegalArgumentException invalid){
+                sessions.remove(p);
+                p.sendMessage(Text.literal("Invalid note. Changes were not saved."),false);
+                return;
+            }
             sessions.remove(p);
-            try { Page.decode(edit.data,session.sheet!=null ? session.sheet.getCachedState().isOf(PRO) : session.stack.isOf(PRO.asItem())); } catch(java.io.IOException invalid){return;}
-            if(!session.save(p,edit.data))
+            if(!session.save(p,data))
                 p.sendMessage(Text.literal("Note changed or out of reach. Changes were not saved."),false);
         });
     }
@@ -65,11 +76,19 @@ public class Notes implements ModInitializer {
     }
 
     record Edit(long token,boolean advanced,byte[] data) implements CustomPayload {
-        static final Id<Edit> ID=new Id<>(id("edit"));
+        static final Id<Edit> ID=new Id<>(id("edit_v4"));
         static final PacketCodec<RegistryByteBuf,Edit> CODEC=PacketCodec.of(
             (e,b)->{b.writeLong(e.token); b.writeBoolean(e.advanced); b.writeByteArray(e.data);},
             b->new Edit(b.readLong(),b.readBoolean(),b.readByteArray(LIMIT)));
         public Id<Edit> getId(){return ID;}
+    }
+
+    record Save(long token,int offset,int total,byte[] data) implements CustomPayload {
+        static final Id<Save> ID=new Id<>(id("save_v4"));
+        static final PacketCodec<RegistryByteBuf,Save> CODEC=PacketCodec.of(
+            (e,b)->{b.writeLong(e.token);b.writeInt(e.offset);b.writeInt(e.total);b.writeByteArray(e.data);},
+            b->new Save(b.readLong(),b.readInt(),b.readInt(),b.readByteArray(Transfer.PART)));
+        public Id<Save> getId(){return ID;}
     }
 
     static byte[] read(ItemStack stack){
@@ -81,12 +100,16 @@ public class Notes implements ModInitializer {
 
     static void open(ServerPlayerEntity p,Pad pad,Sheet sheet,Hand hand,ItemStack stack,byte[] data){
         if(p.isSpectator() || data.length>LIMIT) return;
+        if(!ServerPlayNetworking.canSend(p,Edit.ID)){
+            p.sendMessage(Text.literal("Install matching Advanced Notes 1.4 on both client and server."),false);
+            return;
+        }
         long token=p.getRandom().nextLong();
-        sessions.put(p,new Session(token,sheet,hand,stack,data));
+        sessions.put(p,new Session(token,sheet,hand,stack,data,new Transfer()));
         ServerPlayNetworking.send(p,new Edit(token,pad==PRO,data));
     }
 
-    record Session(long token,Sheet sheet,Hand hand,ItemStack stack,byte[] before){
+    record Session(long token,Sheet sheet,Hand hand,ItemStack stack,byte[] before,Transfer upload){
         boolean save(ServerPlayerEntity p,byte[] data){
             if(!p.isAlive() || p.isSpectator()) return false;
             if(sheet==null){

@@ -4,20 +4,36 @@ import java.io.*;
 import java.util.Arrays;
 
 final class Page {
-    static final int W=132,H=176,ROWS=11,COUNT=4;
+    static final int W=132,H=176,ROWS=11,COUNT=4,MAX=16;
     private static final int[] COLORS={0,0xff29243b,0xff88533f,0xffd84052,0xffef8039,0xffffcb49,
             0xff70ba52,0xff157e70,0xff52cdda,0xff4272cb,0xff844bba,0xffed86ac,0xffb1c2d5,
             0xffd8f6ea,0xfffff0cc,0xffffffff};
     final int[] palette=COLORS.clone();
     int paper=14,ink=1,font,checked;
-    boolean ruled=true,landscape;
+    boolean ruled=true,landscape,underline;
+    enum Template { Default, Blank, Lined, Checklist, Grid, Dotted, Shopping, Blueprint }
+    Template template=Template.Default;
+    final byte[] alignment=new byte[ROWS],size=new byte[ROWS];
+    static Page[] insert(Page[] pages,int at){
+        if(pages.length>=MAX)throw new IllegalStateException();
+        var next=Arrays.copyOf(pages,pages.length+1);
+        System.arraycopy(pages,at,next,at+1,pages.length-at);
+        next[at]=new Page();
+        return next;
+    }
+    static Page[] remove(Page[] pages,int at){
+        if(pages.length<=1)throw new IllegalStateException();
+        var next=Arrays.copyOf(pages,pages.length-1);
+        System.arraycopy(pages,at+1,next,at,pages.length-at-1);
+        return next;
+    }
     // Low nibble is a palette index, high nibble is the font.
     final byte[][] styles=new byte[ROWS][80];
-    byte current(){return (byte)(font<<4|ink);}
+    byte current(){return (byte)(font<<4|ink|(underline?64:0));}
     void format(int r,int start,int end,int color,int face){
         for(int i=start;i<end;i++){
             int old=styles[r][i];
-            styles[r][i]=(byte)((face<0?old&48:face<<4)|(color<0?old&15:color));
+            styles[r][i]=(byte)((old&64)|(face<0?old&48:face<<4)|(color<0?old&15:color));
         }
     }
     void replace(int r,int start,int end,String insert){
@@ -43,7 +59,9 @@ final class Page {
     static byte[] encode(Page[] pages) throws IOException {
         var buffer=new ByteArrayOutputStream();
         try(var out=new DataOutputStream(buffer)){
-            out.writeByte(3);
+            if(pages.length<1 || pages.length>MAX)throw new IOException();
+            out.writeByte(4);
+            out.writeByte(pages.length);
             for(Page p:pages){
                 for(int i=1;i<=15;i++) out.writeInt(p.palette[i]);
                 out.writeByte(p.paper);
@@ -51,6 +69,10 @@ final class Page {
                 out.writeByte(p.font);
                 out.writeShort(p.checked);
                 out.writeBoolean(p.ruled);
+                out.writeByte(p.template.ordinal());
+                out.writeBoolean(p.underline);
+                out.write(p.size);
+                out.write(p.alignment);
                 for(int r=0;r<ROWS;r++){
                     out.writeUTF(p.lines[r]);
                     for(int i=0;i<p.lines[r].length();i++){
@@ -69,12 +91,15 @@ final class Page {
     }
 
     static Page[] decode(byte[] bytes,boolean advanced) throws IOException {
-        Page[] pages=new Page[COUNT];
-        Arrays.setAll(pages,i->new Page());
-        if(bytes.length==0) return pages;
+        Page[] pages;
         try(var in=new DataInputStream(new ByteArrayInputStream(bytes))){
-            int version=in.readUnsignedByte();
-            if(version<1 || version>3) throw new IOException();
+            int version=bytes.length==0?1:in.readUnsignedByte();
+            if(version<1 || version>4)throw new IOException();
+            int count=version>=4?in.readUnsignedByte():COUNT;
+            if(count<1 || count>MAX)throw new IOException();
+            pages=new Page[count];
+            Arrays.setAll(pages,i->new Page());
+            if(bytes.length==0)return pages;
             for(Page p:pages){
                 if(version>=2) for(int i=1;i<=15;i++){
                     int color=in.readInt();
@@ -84,18 +109,27 @@ final class Page {
                 if(paper<1 || paper>15 || ink<1 || ink>15 || font>3) throw new IOException();
                 p.checked=in.readUnsignedShort();
                 boolean ruled=in.readBoolean();
+                if(version>=4){
+                    int template=in.readUnsignedByte();
+                    if(template>=Template.values().length)throw new IOException();
+                    p.template=Template.values()[template];
+                    p.underline=in.readBoolean();
+                    in.readFully(p.size);
+                    in.readFully(p.alignment);
+                    for(int i=0;i<ROWS;i++)if(p.size[i]<0 || p.size[i]>2 || p.alignment[i]<0 || p.alignment[i]>2)throw new IOException();
+                }
                 if(advanced){p.paper=paper;p.ink=ink;p.font=font;p.ruled=ruled;}
                 for(int i=0;i<ROWS;i++){
                     String s=in.readUTF();
                     if(s.length()>80 || s.chars().anyMatch(c->c<32 || c==167)) throw new IOException();
                     p.lines[i]=s;
                     for(int j=0;j<s.length();j++){
-                        int style=version==3?in.readUnsignedByte():p.current();
-                        if(style>63 || (style&15)==0)throw new IOException();
+                        int style=version>=3?in.readUnsignedByte():p.current();
+                        if(style>(version>=4?127:63) || (style&15)==0)throw new IOException();
                         p.styles[i][j]=advanced?(byte)style:p.current();
                     }
                 }
-                p.landscape=version==3 && in.readBoolean();
+                p.landscape=version>=3 && in.readBoolean();
                 boolean drawing=in.readBoolean();
                 if(version<3 && drawing)p.landscape=true;
                 if(drawing) for(int i=0;i<W*H;i+=2){

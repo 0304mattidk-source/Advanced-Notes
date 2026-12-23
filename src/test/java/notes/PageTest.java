@@ -34,7 +34,7 @@ class PageTest {
     @Test void rejectsInvalidInput() throws IOException {
         byte[] bytes=Page.encode(Page.decode(new byte[0],false));
         assertThrows(IOException.class,()->Page.decode(Arrays.copyOf(bytes,10),true));
-        bytes[61]=-1;
+        bytes[62]=-1;
         assertThrows(IOException.class,()->Page.decode(bytes,true));
     }
 

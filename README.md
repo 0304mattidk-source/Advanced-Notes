@@ -6,6 +6,8 @@
 
 A Minecraft 1.21.1 Fabric mod for writable checklists and pixel drawings. No Create dependency.
 
+![Advanced Notes editor](docs/editor.png)
+
 ## Install
 
 Use Java 21, Fabric Loader 0.16.14 or newer and Fabric API for 1.21.1. Install Fabric API and the Advanced Notes JAR in the mods folder on the client and the dedicated server. For singleplayer, install both on the client.
@@ -21,21 +23,45 @@ Find both items under Tools & Utilities or use these shapeless recipes.
 | Noteblock | Book, paper, iron nugget |
 | Advanced Noteblock | Book, diamond, feather |
 
+Collect paper to unlock the Noteblock recipe or a book to unlock Advanced Noteblock. To **copy** a note, craft a written note and an unused blank of the same type together. Take the copy from the output and retrieve the original from the grid. This special recipe depends on the note contents and may be hidden in recipe viewers.
+
 Right-click in the air to edit a held note. Use it on a surface to place it. Right-click a placed note to edit it. Breaking it returns the note with its contents.
 
-Each note has four pages of eleven rows. Click a row to type, press Enter to move down, and click a checkbox to strike through a completed task. Uncheck it to restore the text. Use the bottom arrows to turn pages. Done or Escape saves. Undo or Ctrl+Z reverses up to 32 changes in the open editor.
+## Pages and editing
+
+- Notes start with four pages. Press **+** to insert a page after the current one. A note can hold 1–16 pages of eleven rows each.
+- Use the bottom arrows to turn pages. Click **Page** or the counter to change templates, toggle editor sounds for the session or delete a page. Deleting a page and clearing a drawing both require confirmation.
+- **Default** keeps the original ruled checklist. Try Blank, Lined, Checklist, Grid, Dotted, Shopping or Blueprint. The template affects the current page and preserves existing text and drawings.
+- Click a row to type. Enter moves down. Click a checkbox to strike through a completed task and uncheck it to restore the text.
+- Undo with Ctrl+Z and redo with Ctrl+Y or Ctrl+Shift+Z. The buttons under the paper do the same thing. Up to 32 changes are kept while the editor is open.
+- **Done** or Escape saves and closes the editor. In a dialog, Escape cancels the dialog first.
 
 ## Advanced controls
 
-- Click the arrow on the right edge to slide both panels out. The same arrow moves to the far side of the tools and closes both panels.
-- The left panel shows the current tool and its controls at the top. Pencil, Brush and Line preview the stroke. The gold border in Colors marks the active color target. Use the Lines switch at the bottom to toggle ruled paper.
-- Choose Text and drag across one or more rows to select text. Shift + arrows extends the selection. Ctrl+A selects the page. Copy, cut and paste use plain text.
-- Use the Font dropdown or choose Text color and click a swatch. Changes apply to the selection and subsequent typing. With no selection, existing text is unchanged. Long lines scale to fit.
-- For a custom text color, type six hex digits or paste a value such as #36BCA9 into the hex field. Press Enter or click Apply. This uses a free slot in the 15-color page palette. Escape cancels.
-- Choose Paper color to change the background or right-click a swatch. Editing a Paper or Paint palette slot by hex changes all uses of that slot on the page.
-- Select Pencil, Brush, Eraser, Line, Box or Fill on the right. Drag the size slider from 1 to 9 pixels in odd steps. Brush uses a round tip. Box toggles between solid and outline. Fill changes a connected area or replaces a color across the drawing. Clear art keeps the text.
-- Drawing and text are separate. The drawing area is 132 × 176 pixels per page. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
+- Click the arrow on the right edge to slide both panels out. Choose a tool on the right and adjust it on the left.
+- **Text** supports mouse selection across rows, Shift + arrows, Ctrl+A, and plain-text copy, cut and paste. The font dropdown, text color and underline apply to selected characters and future typing. Under **Style**, size and alignment apply to entire selected rows. Long lines scale to fit.
+- Choose **Text color**, **Paint** or **Paper color**. Click a swatch, enter a six-digit HEX code, or open **Wheel**. Drag on the disk for hue and saturation, then adjust brightness below. Apply to confirm. Custom colors use a free slot in the 15-color palette on that page.
+- Choose **Pick** and click a stroke, text or the paper to sample its color. Escape cancels. Right-clicking a swatch sets the paper color directly.
+- Pencil, Brush and Line preview their stroke. Size ranges from 1 to 9 pixels in odd steps. **Shapes** draws rectangles, ellipses, triangles and arrows. Click the shape name under the size slider to change shapes or switch between solid and outline where available.
+- **Fill** changes a connected area or replaces a color across the drawing. **Eraser → Clear art** leaves text intact.
+- The drawing area is 132 × 176 pixels. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
 
-Version 1.3 reads notes from 1.0, 1.1 and 1.2. Update the server and clients together. Older versions cannot open notes saved in the new format.
+![Color wheel and brightness control](docs/color-wheel.png)
+
+## Compatibility
+
+Version 1.4 reads notes from 1.0–1.3. Update the server and clients together. Older versions cannot open notes saved in the new format. Back up worlds before changing versions.
 
 Placed notes are shared. If someone else saves first, the server rejects the older edit. Stay near the note until you save. Notes are not private or filtered by Minecraft chat moderation.
+
+### 1.4.0 compatibility checks
+
+These Fabric development clients loaded a Minecraft 1.21.1 world with an integrated server. Each run checked registration of all three recipes, copying with the original retained, page editing, undo and redo, and a 187,720-byte note sent to the server and read back from the inventory.
+
+| Test run | Mods installed together |
+| --- | --- |
+| EMI | EMI 1.1.22, Sodium 0.6.13, Iris 1.8.8, Mod Menu 11.0.3 |
+| JEI | JEI 19.21.0.247 |
+| REI | Roughly Enough Items 16.0.799, Cloth Config 15.0.140, Architectury 13.0.8 |
+
+Shader packs, recipe viewer search results, Create and remote multiplayer were outside these checks. None of the mods in the table are required.
