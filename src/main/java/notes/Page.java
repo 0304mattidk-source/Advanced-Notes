@@ -4,13 +4,38 @@ import java.io.*;
 import java.util.Arrays;
 
 final class Page {
-    static final int W=176,H=132,ROWS=11,COUNT=4;
+    static final int W=132,H=176,ROWS=11,COUNT=4;
     private static final int[] COLORS={0,0xff29243b,0xff88533f,0xffd84052,0xffef8039,0xffffcb49,
             0xff70ba52,0xff157e70,0xff52cdda,0xff4272cb,0xff844bba,0xffed86ac,0xffb1c2d5,
             0xffd8f6ea,0xfffff0cc,0xffffffff};
     final int[] palette=COLORS.clone();
     int paper=14,ink=1,font,checked;
-    boolean ruled=true;
+    boolean ruled=true,landscape;
+    // Low nibble is a palette index, high nibble is the font.
+    final byte[][] styles=new byte[ROWS][80];
+    byte current(){return (byte)(font<<4|ink);}
+    void format(int r,int start,int end,int color,int face){
+        for(int i=start;i<end;i++){
+            int old=styles[r][i];
+            styles[r][i]=(byte)((face<0?old&48:face<<4)|(color<0?old&15:color));
+        }
+    }
+    void replace(int r,int start,int end,String insert){
+        String line=lines[r];
+        int next=start+insert.length();
+        System.arraycopy(styles[r],end,styles[r],next,line.length()-end);
+        Arrays.fill(styles[r],start,next,current());
+        lines[r]=line.substring(0,start)+insert+line.substring(end);
+    }
+    int colorSlot(int rgb){
+        boolean[] used=new boolean[16];
+        used[paper]=true;
+        for(byte pixel:pixels)used[pixel]=true;
+        for(int r=0;r<ROWS;r++)for(int i=0;i<lines[r].length();i++)used[styles[r][i]&15]=true;
+        for(int i=1;i<=15;i++)if(palette[i]==rgb)return i;
+        for(int i=15;i>0;i--)if(!used[i])return i;
+        return -1;
+    }
     String[] lines=new String[ROWS];
     byte[] pixels=new byte[W*H];
     Page(){ Arrays.fill(lines,""); }
@@ -18,7 +43,7 @@ final class Page {
     static byte[] encode(Page[] pages) throws IOException {
         var buffer=new ByteArrayOutputStream();
         try(var out=new DataOutputStream(buffer)){
-            out.writeByte(2);
+            out.writeByte(3);
             for(Page p:pages){
                 for(int i=1;i<=15;i++) out.writeInt(p.palette[i]);
                 out.writeByte(p.paper);
@@ -26,7 +51,14 @@ final class Page {
                 out.writeByte(p.font);
                 out.writeShort(p.checked);
                 out.writeBoolean(p.ruled);
-                for(String s:p.lines) out.writeUTF(s);
+                for(int r=0;r<ROWS;r++){
+                    out.writeUTF(p.lines[r]);
+                    for(int i=0;i<p.lines[r].length();i++){
+                        byte style=p.styles[r][i];
+                        out.writeByte(style==0?p.current():style);
+                    }
+                }
+                out.writeBoolean(p.landscape);
                 boolean drawing=!Arrays.equals(p.pixels,new byte[W*H]);
                 out.writeBoolean(drawing);
                 if(drawing) for(int i=0;i<W*H;i+=2)
@@ -42,9 +74,9 @@ final class Page {
         if(bytes.length==0) return pages;
         try(var in=new DataInputStream(new ByteArrayInputStream(bytes))){
             int version=in.readUnsignedByte();
-            if(version!=1 && version!=2) throw new IOException();
+            if(version<1 || version>3) throw new IOException();
             for(Page p:pages){
-                if(version==2) for(int i=1;i<=15;i++){
+                if(version>=2) for(int i=1;i<=15;i++){
                     int color=in.readInt();
                     if(advanced) p.palette[i]=color|0xff000000;
                 }
@@ -57,8 +89,16 @@ final class Page {
                     String s=in.readUTF();
                     if(s.length()>80 || s.chars().anyMatch(c->c<32 || c==167)) throw new IOException();
                     p.lines[i]=s;
+                    for(int j=0;j<s.length();j++){
+                        int style=version==3?in.readUnsignedByte():p.current();
+                        if(style>63 || (style&15)==0)throw new IOException();
+                        p.styles[i][j]=advanced?(byte)style:p.current();
+                    }
                 }
-                if(in.readBoolean()) for(int i=0;i<W*H;i+=2){
+                p.landscape=version==3 && in.readBoolean();
+                boolean drawing=in.readBoolean();
+                if(version<3 && drawing)p.landscape=true;
+                if(drawing) for(int i=0;i<W*H;i+=2){
                     int b=in.readUnsignedByte();
                     if(advanced){p.pixels[i]=(byte)(b&15);p.pixels[i+1]=(byte)(b>>4);}
                 }

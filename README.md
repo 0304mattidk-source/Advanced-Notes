@@ -23,17 +23,18 @@ Find both items under Tools & Utilities or use these shapeless recipes.
 
 Right-click in the air to edit a held note. Use it on a surface to place it. Right-click a placed note to edit it. Breaking it returns the note with its contents.
 
-Each note has four pages of eleven rows. Click a row to type, press Enter to move down, and click a checkbox to mark a task. Use the bottom arrows to turn pages. Done or Escape saves. Undo or Ctrl+Z reverses up to 32 changes in the open editor.
+Each note has four pages of eleven rows. Click a row to type, press Enter to move down, and click a checkbox to strike through a completed task. Uncheck it to restore the text. Use the bottom arrows to turn pages. Done or Escape saves. Undo or Ctrl+Z reverses up to 32 changes in the open editor.
 
 ## Advanced controls
 
-- Both side panels start closed. Click the top left arrow for settings and the top right arrow for tools. Click either arrow again to hide its panel.
-- Choose Paper or Ink (Paint for drawing), then click a swatch. Right-click a swatch to set the paper directly. Toggle Lines independently per page.
-- To customize a palette slot, select it, click the hex field, type six RGB digits or paste a value such as #36BCA9, then click Apply or press Enter. Escape cancels. This recolors every use of that slot on the current page, including existing strokes. Undo restores the previous color.
-- In Text mode, open the Font dropdown for Regular, Bold, Italic or Uniform. Fonts that would overflow an existing row are disabled.
+- Click the arrow on the right edge to slide both panels out. The same arrow moves to the far side of the tools and closes both panels.
+- Choose Text and drag across one or more rows to select text. Shift + arrows extends the selection. Ctrl+A selects the page. Copy, cut and paste use plain text.
+- Use the Font dropdown or choose Text color and click a swatch. Changes apply to the selection and subsequent typing. With no selection, existing text is unchanged. Long lines scale to fit.
+- For a custom text color, type six hex digits or paste a value such as #36BCA9 into the hex field. Press Enter or click Apply. This uses a free slot in the 15-color page palette. Escape cancels.
+- Choose Paper to change the background or right-click a swatch. Editing a Paper or Paint palette slot by hex changes all uses of that slot on the page.
 - Select Pencil, Brush, Eraser, Line, Box or Fill on the right. Drag the size slider from 1 to 9 pixels in odd steps. Brush uses a round tip. Box toggles between solid and outline. Fill changes a connected area or replaces a color across the drawing. Clear art keeps the text.
-- Drawing and text are separate. The drawing area is 176 × 132 pixels per page.
+- Drawing and text are separate. The drawing area is 132 × 176 pixels per page. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
 
-Version 1.1 reads notes from 1.0. Update the server and clients together. Older versions cannot open notes saved in the new format.
+Version 1.2 reads notes from 1.0 and 1.1. Update the server and clients together. Older versions cannot open notes saved in the new format.
 
 Placed notes are shared. If someone else saves first, the server rejects the older edit. Stay near the note until you save. Notes are not private or filtered by Minecraft chat moderation.

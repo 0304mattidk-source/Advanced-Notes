@@ -60,4 +60,51 @@ class PageTest {
         assertEquals(2,result[0].pixels[0]);
         assertEquals(1,result[0].checked);
     }
+
+    @Test void formatsOnlySelectedCharactersAndKeepsStylesAfterTyping() throws IOException {
+        var pages=Page.decode(new byte[0],true);
+        var p=pages[0];
+        p.replace(0,0,0,"a word!");
+        p.format(0,2,6,3,-1);
+        p.format(0,3,5,-1,2);
+        p.checked=1;
+        p.replace(0,0,1,"one");
+        p.replace(0,0,2,"");
+        var saved=Page.decode(Page.encode(pages),true)[0];
+        assertEquals("e word!",saved.lines[0]);
+        assertArrayEquals(new byte[]{1,1,3,35,35,3,1},Arrays.copyOf(saved.styles[0],7));
+        assertEquals(1,saved.checked);
+        assertFalse(saved.landscape);
+    }
+
+    @Test void customInkAvoidsUsedColors() {
+        var page=new Page();
+        page.ink=15;
+        page.replace(0,0,0,"Keep this white");
+        page.pixels[0]=13;
+        assertEquals(12,page.colorSlot(0xff123456));
+        for(int i=1;i<=15;i++)page.pixels[i]=(byte)i;
+        assertEquals(-1,page.colorSlot(0xff123456));
+        assertEquals(15,page.colorSlot(0xffffffff));
+    }
+
+    @Test void importsV11TextAndArt() throws IOException {
+        var buffer=new java.io.ByteArrayOutputStream();
+        var legacy=new java.io.DataOutputStream(buffer);
+        legacy.writeByte(2);
+        for(int i=0;i<4;i++){
+            for(int j=1;j<=15;j++)legacy.writeInt(0xffaaaa00+j);
+            legacy.write(new byte[]{14,6,3,0,1,1});
+            legacy.writeUTF("Old");
+            for(int j=1;j<11;j++)legacy.writeUTF("");
+            legacy.writeBoolean(true);
+            legacy.writeByte(0x32);
+            legacy.write(new byte[176*132/2-1]);
+        }
+        var result=Page.decode(Page.encode(Page.decode(buffer.toByteArray(),true)),true);
+        assertTrue(result[0].landscape);
+        assertEquals(54,result[0].styles[0][2]);
+        assertEquals(0xffaaaa06,result[0].palette[6]);
+        assertEquals(3,result[0].pixels[1]);
+    }
 }

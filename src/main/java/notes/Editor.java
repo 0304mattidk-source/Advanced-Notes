@@ -33,7 +33,7 @@ public class Editor implements ClientModInitializer {
         Page p;
         int left,top,index,row,cursor,tool,paint=3,sx,sy;
         int[] sizes={1,1,5,7,1,1,1};
-        boolean settings,tools,fonts,sliding,paperMode;
+        boolean fonts,sliding,paperMode;
         String hex;
         static final int GAP=30;
         static int center(int i){return H/2+(i-3)*GAP;}
@@ -48,7 +48,7 @@ public class Editor implements ClientModInitializer {
             pages=Page.decode(edit.data(),pro);
             p=pages[0];
         }
-        protected void init(){left=(width-W)/2+(pro?15:0);top=(height-H)/2;}
+        protected void init(){left=(width-W)/2+(pro?10:0);top=(height-H)/2+4;}
         public boolean shouldPause(){return false;}
         public void close(){
             try {
@@ -66,13 +66,105 @@ public class Editor implements ClientModInitializer {
             try {pages=Page.decode(undo.pop(),true);p=pages[index];select(row);}
             catch(IOException e){throw new IllegalStateException(e);}
         }
-        Text styled(String s){
-            var t=Text.literal(s);
-            if(p.font==3)t.styled(style->style.withFont(net.minecraft.util.Identifier.ofVanilla("uniform")));
-            else if(p.font!=0)t.formatted(p.font==1?Formatting.BOLD:Formatting.ITALIC);
-            return t;
+        int anchor;
+        boolean selecting;
+        int position(){return row*100+cursor;}
+        boolean selected(){return position()!=anchor;}
+        int start(int r){return Math.clamp(Math.min(anchor,position())-100*r,0,p.lines[r].length());}
+        int end(int r){return Math.clamp(Math.max(anchor,position())-100*r,0,p.lines[r].length());}
+        void format(int color,int font){
+            if(color>=0)p.ink=color;
+            if(font>=0)p.font=font;
+            for(int r=0;r<ROWS;r++)p.format(r,start(r),end(r),color,font);
         }
-        int measure(String s){return textRenderer.getWidth(styled(s));}
+        void eraseSelection(){
+            int first=Math.min(anchor,position());
+            for(int r=0;r<ROWS;r++)if(start(r)<end(r))p.replace(r,start(r),end(r),"");
+            row=first/100;cursor=first%100;anchor=first;
+        }
+        Text styled(int r,int length){
+            var result=Text.empty();
+            for(int i=0;i<length;){
+                int style=p.styles[r][i],j=i+1;
+                while(j<length && p.styles[r][j]==style)j++;
+                var run=Text.literal(p.lines[r].substring(i,j)).withColor(p.palette[style&15]&0xffffff);
+                int font=style>>4;
+                if(font==3)run.styled(s->s.withFont(net.minecraft.util.Identifier.ofVanilla("uniform")));
+                else if(font!=0)run.formatted(font==1?Formatting.BOLD:Formatting.ITALIC);
+                if((p.checked&(1<<r))!=0)run.formatted(Formatting.STRIKETHROUGH);
+                result.append(run);
+                i=j;
+            }
+            return result;
+        }
+        int measure(int r,int length){return textRenderer.getWidth(styled(r,length));}
+        float stretch(int r){return Math.min(1f,(W-15f)/Math.max(1,measure(r,p.lines[r].length())));}
+        void point(int x,int y){
+            row=Math.clamp(y/16,0,ROWS-1);
+            float target=(x-13)/stretch(row);
+            cursor=0;
+            int last=0;
+            while(cursor<p.lines[row].length()){
+                int next=measure(row,cursor+1);
+                if(target<(last+next)/2f)break;
+                last=next;cursor++;
+            }
+        }
+        void renderText(DrawContext g,int contrast){
+            for(int r=0;r<ROWS;r++){
+                int y=r*16+4;
+                float scale=stretch(r);
+                if(tool==0 && start(r)<end(r)){
+                    int a=Math.round(measure(r,start(r))*scale),b=Math.round(measure(r,end(r))*scale);
+                    g.fill(13+a,y-2,13+b,y+10,0x885893eb);
+                }
+                g.getMatrices().push();
+                g.getMatrices().translate(13,y,0);
+                g.getMatrices().scale(scale,1,1);
+                g.drawText(textRenderer,styled(r,p.lines[r].length()),0,0,WHITE,false);
+                g.getMatrices().pop();
+                if(tool==0 && r==row && !selected() && System.currentTimeMillis()%1000<600){
+                    int cx=13+Math.round(measure(row,cursor)*scale);
+                    g.fill(cx,y-1,cx+1,y+9,contrast);
+                }
+            }
+        }
+        boolean expanded;
+        float progress;
+        long lastFrame=System.nanoTime();
+        float slide(){return progress*progress*(3-2*progress);}
+        int arrow(){return W+14+Math.round(34*slide());}
+        void menus(DrawContext g,int x,int y){
+            long now=System.nanoTime();
+            float step=(now-lastFrame)/220000000f;
+            lastFrame=now;
+            progress=Math.clamp(progress+(expanded?step:-step),0f,1f);
+            if(progress>0){
+                float hidden=1-slide();
+                g.enableScissor(0,0,left-13,height);
+                g.getMatrices().push();
+                g.getMatrices().translate(left+73*hidden,top,0);
+                settingsPanel(g,x,y);
+                g.getMatrices().pop();
+                g.disableScissor();
+                g.enableScissor(left+W+13,0,width,height);
+                g.getMatrices().push();
+                g.getMatrices().translate(left-34*hidden,top,0);
+                dock(g,x,y);
+                g.getMatrices().pop();
+                g.disableScissor();
+            }
+            g.getMatrices().push();
+            g.getMatrices().translate(left,top,0);
+            int a=arrow(),cy=H/2;
+            boolean hot=x>=a && x<a+14 && Math.abs(y-cy)<=12;
+            panel(g,a,cy-12,14,24,hot?GOLD:MID);
+            for(int i=-4;i<=4;i++){
+                int offset=expanded?4+Math.abs(i):8-Math.abs(i);
+                g.fill(a+offset,cy+i,a+offset+2,cy+i+1,hot?DARK:WHITE);
+            }
+            g.getMatrices().pop();
+        }
         void label(DrawContext g,String s,int x,int y,int c){g.drawText(textRenderer,s,x,y,c,false);}
         void panel(DrawContext g,int x,int y,int w,int h,int color){
             g.fill(x-1,y-1,x+w+1,y+h+2,DARK);
@@ -86,12 +178,13 @@ public class Editor implements ClientModInitializer {
         public void render(DrawContext g,int mx,int my,float delta){
             int x=mx-left,y=my-top;
             g.fill(0,0,width,height,0x880e0920);
+            if(pro)menus(g,x,y);
             g.getMatrices().push();
             g.getMatrices().translate(left,top,0);
             clipboard(g);
             int contrast=(p.palette[p.paper]&255)+(p.palette[p.paper]>>8&255)*2+(p.palette[p.paper]>>16&255)>540?DARK:WHITE;
             for(int i=0;i<ROWS;i++){
-                int yy=i*12;
+                int yy=i*16+2;
                 if(p.ruled)g.fill(0,yy+11,W,yy+12,(contrast&0xffffff)|0x30000000);
                 if(tool==0 || (p.checked&(1<<i))!=0){
                     g.drawBorder(1,yy+2,8,8,contrast);
@@ -101,20 +194,20 @@ public class Editor implements ClientModInitializer {
                     }
                 }
             }
+            g.getMatrices().push();
+            if(p.landscape){
+                g.getMatrices().translate(0,38,0);
+                g.getMatrices().scale(.75f,.75f,1);
+            }
+            int stride=artWidth();
             for(int i=0;i<p.pixels.length;){
                 int a=i++,color=p.pixels[a];
                 if(color==0)continue;
-                while(i%W!=0 && p.pixels[i]==color)i++;
-                g.fill(a%W,a/W,a%W+i-a,a/W+1,p.palette[color]);
+                while(i%stride!=0 && p.pixels[i]==color)i++;
+                g.fill(a%stride,a/stride,a%stride+i-a,a/stride+1,p.palette[color]);
             }
-            for(int i=0;i<ROWS;i++){
-                g.drawText(textRenderer,styled(p.lines[i]),13,i*12+2,p.palette[p.ink],false);
-            }
-            if(tool==0 && System.currentTimeMillis()%1000<600){
-                int cx=13+measure(p.lines[row].substring(0,cursor));
-                g.fill(cx,row*12+1,cx+1,row*12+11,contrast);
-            }
-            if(pro) dock(g,x,y);
+            g.getMatrices().pop();
+            renderText(g,contrast);
             g.getMatrices().pop();
         }
 
@@ -133,6 +226,8 @@ public class Editor implements ClientModInitializer {
             // Raised metal jaw and loop.
             int metal=pro?0xffdb9f43:0xffa9afb9;
             int shine=pro?0xffffe296:0xffeef3ff;
+            g.getMatrices().push();
+            g.getMatrices().translate(-22,0,0);
             panel(g,41,-21,94,12,metal);
             g.fill(42,-12,134,-10,shine);
             panel(g,78,-35,20,16,metal);
@@ -140,23 +235,18 @@ public class Editor implements ClientModInitializer {
             g.fill(83,-31,93,-24,DARK);
             g.fill(84,-30,92,-25,0xff68411f);
             g.fill(79,-21,97,-17,metal);
-            label(g,"<",3,H+12,WHITE);
-            label(g,"Page "+(index+1)+" / "+COUNT,17,H+12,WHITE);
-            label(g,">",79,H+12,WHITE);
-            label(g,"Undo",103,H+12,WHITE);
-            label(g,"Done",146,H+12,GOLD);
-            if(pro){
-                panel(g,-8,-21,16,14,MID);
-                panel(g,W-8,-21,16,14,MID);
-                label(g,settings?">":"<",-3,-18,GOLD);
-                label(g,tools?"<":">",W-3,-18,GOLD);
-            }
+            g.getMatrices().pop();
+            label(g,"<",1,H+12,WHITE);
+            label(g,(index+1)+" / "+COUNT,15,H+12,WHITE);
+            label(g,">",47,H+12,WHITE);
+            label(g,"Undo",66,H+12,WHITE);
+            label(g,"Done",104,H+12,GOLD);
         }
 
         int slot(){return paperMode?p.paper:tool==0?p.ink:paint;}
         boolean hasSize(){return tool>=1 && tool<=5;}
         void settingsPanel(DrawContext g,int x,int y){
-            panel(g,-84,-28,67,190,DARK);
+            panel(g,-84,-28,67,212,DARK);
             label(g,"Settings",-78,-22,GOLD);
             button(g,-8,p.ruled?"Lines: On":"Lines: Off");
             label(g,TOOLS[tool],-78,12,WHITE);
@@ -175,8 +265,10 @@ public class Editor implements ClientModInitializer {
             if(tool==6)button(g,36,global?"Replace":"Flood");
             if(tool==5)button(g,54,solid?"Solid":"Outline");
             if(tool==3)button(g,54,"Clear art");
-            label(g,"Paper",-80,75,paperMode?GOLD:WHITE);
-            label(g,tool==0?"Ink":"Paint",-48,75,paperMode?WHITE:GOLD);
+            button(g,71,tool==0?"Text color":"Paint");
+            button(g,165,"Paper");
+            int active=paperMode?165:71;
+            g.drawBorder(-82,active-1,62,16,GOLD);
             for(int i=0;i<15;i++){
                 int ax=-80+i%5*12,ay=89+i/5*12;
                 g.fill(ax,ay,ax+10,ay+10,p.palette[i+1]);
@@ -184,7 +276,7 @@ public class Editor implements ClientModInitializer {
             }
             String rgb=String.format(Locale.ROOT,"%06X",p.palette[slot()]&0xffffff);
             button(g,128,"#"+(hex==null?rgb:hex+(hex.length()<6?"_":"")));
-            label(g,hex==null?"Edit slot":hex.length()==6?"Apply":"6 digits",-77,148,GOLD);
+            label(g,hex==null?(tool==0 && !paperMode?"Custom":"Edit slot"):hex.length()==6?"Apply":"6 digits",-77,148,GOLD);
             if(hex!=null && hex.length()==6)
                 g.fill(-34,147,-23,157,0xff000000|Integer.parseInt(hex,16));
             if(fonts){
@@ -193,17 +285,16 @@ public class Editor implements ClientModInitializer {
                 panel(g,-82,51,63,58,DARK);
                 for(int i=0;i<FONTS.length;i++){
                     int yy=52+14*i;
-                    boolean fits=fits(i);
+
                     if(y>=yy && y<yy+14 && x>=-81 && x< -20)g.fill(-81,yy,-20,yy+14,MID);
-                    label(g,FONTS[i],-78,yy+3,!fits?0xff89848d:i==p.font?GOLD:WHITE);
+                    label(g,FONTS[i],-78,yy+3,i==p.font?GOLD:WHITE);
                 }
                 g.getMatrices().pop();
             }
         }
 
         void dock(DrawContext g,int x,int y){
-            if(settings)settingsPanel(g,x,y);
-            if(!tools)return;
+
             for(int i=0;i<7;i++){
                 int cy=center(i),cx=W+30;
                 boolean hover=Math.abs(x-cx)<15 && Math.abs(y-cy)<15;
@@ -218,27 +309,25 @@ public class Editor implements ClientModInitializer {
                 for(int j=0;j<7;j++)for(int k=0;k<7;k++)
                     if((ICONS[i][j]&(64>>k))!=0)g.fill(k-3,j-3,k-2,j-2,tool==i?DARK:WHITE);
                 g.getMatrices().pop();
-                if(hover){
-                    int w=textRenderer.getWidth(TOOLS[i]);
-                    panel(g,W-w-4,cy-7,w+6,13,DARK);
-                    label(g,TOOLS[i],W-w-1,cy-4,WHITE);
-                }
             }
         }
-        void select(int r){row=Math.clamp(r,0,ROWS-1);cursor=p.lines[row].length();}
+        void select(int r){row=Math.clamp(r,0,ROWS-1);cursor=p.lines[row].length();anchor=position();}
         void check(){remember();p.checked^=1<<row;}
-        boolean fits(int font){
-            int old=p.font;
-            p.font=font;
-            boolean ok=Arrays.stream(p.lines).allMatch(s->measure(s)<=W-15);
-            p.font=old;
-            return ok;
-        }
         void size(int x){sizes[tool]=1+2*Math.round(Math.clamp(x+77,0,52)/13f);}
         void applyHex(){
             if(hex.length()!=6)return;
             remember();
-            p.palette[slot()]=0xff000000|Integer.parseInt(hex,16);
+            int rgb=0xff000000|Integer.parseInt(hex,16);
+            if(!paperMode && tool==0){
+                int free=p.colorSlot(rgb);
+                if(free<0){
+                    undo.pop();
+                    client.player.sendMessage(Text.literal("All 15 colors are in use on this page."),true);
+                    return;
+                }
+                p.palette[free]=rgb;
+                format(free,-1);
+            }else p.palette[slot()]=rgb;
             hex=null;
         }
         void settingClick(int x,int y,int button){
@@ -251,20 +340,24 @@ public class Editor implements ClientModInitializer {
             if(y>=54 && y<68){
                 if(tool==0)check();
                 if(tool==5)solid=!solid;
-                if(tool==3){remember();Arrays.fill(p.pixels,(byte)0);}
+                if(tool==3){remember();Arrays.fill(p.pixels,(byte)0);p.landscape=false;}
             }
-            if(y>=71 && y<87)paperMode=x< -49;
+            if(y>=71 && y<87)paperMode=false;
+            if(y>=165 && y<180)paperMode=true;
             if(y>=89 && y<125 && x>=-80 && x< -20){
                 int c=1+(x+80)/12+5*((y-89)/12);
                 if(paperMode || button==1){remember();p.paper=c;}
-                else if(tool==0){remember();p.ink=c;}
+                else if(tool==0){remember();format(c,-1);}
                 else paint=c;
             }
             if(y>=128 && y<160)hex="";
         }
         public boolean mouseClicked(double mx,double my,int button){
             int x=(int)mx-left,y=(int)my-top;
-            boolean inside=settings && x>=-84 && x< -17;
+            if(pro && x>=arrow() && x<arrow()+14 && Math.abs(y-H/2)<=12){
+                expanded=!expanded;fonts=false;hex=null;return true;
+            }
+            boolean inside=progress==1 && expanded && x>=-84 && x< -17;
             if(hex!=null){
                 if(inside && y>=145 && y<160){applyHex();return true;}
                 if(inside && y>=128 && y<143){hex="";return true;}
@@ -274,25 +367,21 @@ public class Editor implements ClientModInitializer {
                 fonts=false;
                 if(inside && y>=52 && y<108){
                     int f=(y-52)/14;
-                    if(fits(f)){remember();p.font=f;}
+                    remember();format(-1,f);
                     return true;
                 }
                 if(inside && y>=36 && y<50)return true;
             }
-            if(pro && y>=-22 && y< -6){
-                if(Math.abs(x)<=9){settings=!settings;return true;}
-                if(Math.abs(x-W)<=9){tools=!tools;return true;}
-            }
             if(y>=H+8 && y<H+24 && x>=-4 && x<W+4){
-                if(x>=142){close();return true;}
-                if(x>=98 && x<133){revert();return true;}
-                if(x<15 || (x>=71 && x<94)){
-                    index=Math.floorMod(index+(x<15?-1:1),COUNT);
+                if(x>=99){close();return true;}
+                if(x>=61 && x<96){revert();return true;}
+                if(x<13 || (x>=41 && x<58)){
+                    index=Math.floorMod(index+(x<13?-1:1),COUNT);
                     p=pages[index];select(0);
                 }
                 return true;
             }
-            if(tools && Math.abs(x-W-30)<15){
+            if(expanded && progress==1 && Math.abs(x-W-30)<15){
                 for(int i=0;i<7;i++)if(Math.abs(y-center(i))<15){
                     tool=i;paperMode=false;return true;
                 }
@@ -300,10 +389,15 @@ public class Editor implements ClientModInitializer {
             if(inside){settingClick(x,y,button);return true;}
             if(x<0 || y<0 || x>=W || y>=H)return false;
             if(tool==0){
-                select(y/12);
-                if(x<11) check();
-                else while(cursor>0 && measure(p.lines[row].substring(0,cursor))>x-11)cursor--;
+                if(x<11){select(y/16);check();}
+                else{
+                    point(x,y);
+                    if(!hasShiftDown())anchor=position();
+                    selecting=true;
+                }
             }else{
+                if(p.landscape && (y<38 || y>=137))return true;
+                x=artX(x);y=artY(y);
                 remember();
                 sx=x;sy=y;
                 if(tool==6)fill(x,y);
@@ -315,14 +409,20 @@ public class Editor implements ClientModInitializer {
             }
             return true;
         }
-        public boolean mouseReleased(double x,double y,int b){sliding=dragging=false;return true;}
+        public boolean mouseReleased(double x,double y,int b){selecting=sliding=dragging=false;return true;}
         public boolean mouseDragged(double x,double y,int button,double dx,double dy){
             if(sliding){size((int)x-left);return true;}
+            if(selecting){point((int)x-left,(int)y-top);return true;}
             if(!dragging)return false;
-            draw(Math.clamp((int)x-left,0,W-1),Math.clamp((int)y-top,0,H-1));
+            draw(artX((int)x-left),artY((int)y-top));
             return true;
         }
+        int artWidth(){return p.landscape?176:W;}
+        int artHeight(){return p.landscape?132:H;}
+        int artX(int x){return Math.clamp(p.landscape?x*4/3:x,0,artWidth()-1);}
+        int artY(int y){return Math.clamp(p.landscape?(y-38)*4/3:y,0,artHeight()-1);}
         void draw(int x,int y){
+            int W=artWidth(),H=artHeight();
             if(tool>=4)System.arraycopy(base,0,p.pixels,0,base.length);
             if(tool==5){
                 if(solid){
@@ -335,6 +435,7 @@ public class Editor implements ClientModInitializer {
             if(tool<4){sx=x;sy=y;}
         }
         void line(int x,int y,int tx,int ty){
+            int W=artWidth(),H=artHeight();
             int n=Math.max(1,Math.max(Math.abs(tx-x),Math.abs(ty-y))),r=sizes[tool]/2;
             for(int i=0;i<=n;i++){
                 int a=x+Math.round((tx-x)*i/(float)n),b=y+Math.round((ty-y)*i/(float)n);
@@ -346,6 +447,7 @@ public class Editor implements ClientModInitializer {
             }
         }
         void fill(int x,int y){
+            int W=artWidth(),H=artHeight();
             byte old=p.pixels[y*W+x];
             if(old==paint)return;
             if(global){
@@ -370,11 +472,13 @@ public class Editor implements ClientModInitializer {
                 return true;
             }
             if(tool!=0 || c<32 || c==167 || Character.isSurrogate(c))return false;
-            String s=p.lines[row];
-            String next=s.substring(0,cursor)+c+s.substring(cursor);
-            if(next.length()<=80 && measure(next)<=W-15){
-                remember();p.lines[row]=next;cursor++;
-            }
+            int first=Math.min(anchor,position())/100;
+            if(p.lines[first].length()-end(first)+start(first)>=80)return true;
+            if(!selected() && measure(row,p.lines[row].length())>=W-15)return true;
+            remember();
+            if(selected())eraseSelection();
+            p.replace(row,cursor,cursor,String.valueOf(c));
+            cursor++;anchor=position();
             return true;
         }
         public boolean keyPressed(int key,int scan,int mods){
@@ -391,19 +495,35 @@ public class Editor implements ClientModInitializer {
             if(hasControlDown() && key==GLFW_KEY_Z){revert();return true;}
             if(tool!=0)return super.keyPressed(key,scan,mods);
             String s=p.lines[row];
+            int oldAnchor=anchor;
+            if(selected() && (isCopy(key) || isCut(key))){
+                var copy=new StringJoiner("\n");
+                for(int r=Math.min(position(),anchor)/100;r<=Math.max(position(),anchor)/100;r++)
+                    copy.add(p.lines[r].substring(start(r),end(r)));
+                client.keyboard.setClipboard(copy.toString());
+                if(isCut(key)){remember();eraseSelection();}
+                return true;
+            }
+            if(hasControlDown() && key==GLFW_KEY_A){
+                anchor=0; row=ROWS-1;cursor=p.lines[row].length();return true;
+            }
+            if(selected() && (key==GLFW_KEY_DELETE || key==GLFW_KEY_BACKSPACE)){
+                remember();eraseSelection();return true;
+            }
             switch(key){
-                case GLFW_KEY_ENTER,GLFW_KEY_KP_ENTER,GLFW_KEY_DOWN -> select(row+1);
+                case GLFW_KEY_ENTER,GLFW_KEY_KP_ENTER -> {select(row+1);return true;}
+                case GLFW_KEY_DOWN -> select(row+1);
                 case GLFW_KEY_UP -> select(row-1);
                 case GLFW_KEY_LEFT -> cursor=Math.max(0,cursor-1);
                 case GLFW_KEY_RIGHT -> cursor=Math.min(s.length(),cursor+1);
                 case GLFW_KEY_HOME -> cursor=0;
                 case GLFW_KEY_END -> cursor=s.length();
                 case GLFW_KEY_BACKSPACE -> {
-                    if(cursor>0){remember();p.lines[row]=s.substring(0,cursor-1)+s.substring(cursor);cursor--;}
+                    if(cursor>0){remember();p.replace(row,cursor-1,cursor,"");cursor--;}
                     else if(row>0)select(row-1);
                 }
                 case GLFW_KEY_DELETE -> {
-                    if(cursor<s.length()){remember();p.lines[row]=s.substring(0,cursor)+s.substring(cursor+1);}
+                    if(cursor<s.length()){remember();p.replace(row,cursor,cursor+1,"");}
                 }
                 default -> {
                     if(isPaste(key)){
@@ -414,6 +534,7 @@ public class Editor implements ClientModInitializer {
                     } else return super.keyPressed(key,scan,mods);
                 }
             }
+            anchor=hasShiftDown() && key!=GLFW_KEY_BACKSPACE && key!=GLFW_KEY_DELETE?oldAnchor:position();
             return true;
         }
     }
