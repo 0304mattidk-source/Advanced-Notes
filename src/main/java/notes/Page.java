@@ -39,7 +39,7 @@ final class Page {
             if(in.readUnsignedByte()!=1) throw new IOException();
             for(Page p:pages){
                 int paper=in.readUnsignedByte(),ink=in.readUnsignedByte(),font=in.readUnsignedByte();
-                if(paper<1 || paper>15 || ink<1 || ink>15 || font>2) throw new IOException();
+                if(paper<1 || paper>15 || ink<1 || ink>15 || font>3) throw new IOException();
                 p.checked=in.readUnsignedShort();
                 boolean ruled=in.readBoolean();
                 if(advanced){p.paper=paper;p.ink=ink;p.font=font;p.ruled=ruled;}

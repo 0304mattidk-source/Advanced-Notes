@@ -25,7 +25,7 @@ public class Editor implements ClientModInitializer {
             0xffd8f6ea,0xfffff0cc,0xffffffff};
         static final int DARK=0xff241e32,MID=0xff4b425c,GOLD=0xffffca59,WHITE=0xfffff6dc;
         static final String[] TOOLS={"Text","Pencil","Brush","Eraser","Line","Box","Fill"};
-        static final String[] FONTS={"Regular","Bold","Italic"};
+        static final String[] FONTS={"Regular","Bold","Italic","Uniform"};
         static final int[][] ICONS={
             {127,73,8,8,8,8,28},{3,7,14,28,56,112,96},{3,6,12,24,112,112,96},
             {12,30,63,126,60,24,127},{1,2,4,8,16,32,64},{127,65,65,65,65,65,127},
@@ -67,7 +67,8 @@ public class Editor implements ClientModInitializer {
         }
         Text styled(String s){
             var t=Text.literal(s);
-            if(p.font!=0)t.formatted(p.font==1?Formatting.BOLD:Formatting.ITALIC);
+            if(p.font==3)t.styled(style->style.withFont(net.minecraft.util.Identifier.ofVanilla("uniform")));
+            else if(p.font!=0)t.formatted(p.font==1?Formatting.BOLD:Formatting.ITALIC);
             return t;
         }
         int measure(String s){return textRenderer.getWidth(styled(s));}
@@ -171,7 +172,7 @@ public class Editor implements ClientModInitializer {
                 if(tool==0){
                     remember();
                     int old=p.font;
-                    do {p.font=Math.floorMod(p.font+direction,3);}
+                    do {p.font=Math.floorMod(p.font+direction,FONTS.length);}
                     while(p.font!=old && Arrays.stream(p.lines).anyMatch(s->measure(s)>W-15));
                 }else if(tool==6)global=!global;
                 else sizes[tool]=1+Math.floorMod(sizes[tool]-1+direction*2,10);
