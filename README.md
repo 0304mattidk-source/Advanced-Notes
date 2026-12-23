@@ -3,6 +3,7 @@
 [![License](https://img.shields.io/github/license/0304mattidk-source/Advanced-Notes?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/blob/main/LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/0304mattidk-source/Advanced-Notes/total?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/0304mattidk-source/Advanced-Notes/build.yml?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/actions)
+
 A Minecraft 1.21.1 Fabric mod for writable checklists and pixel drawings. No Create dependency.
 
 ## Install
