@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream;
 
 /** One ordered, bounded upload per open editor. Never expose a partial document. */
 final class Transfer {
-    static final int PART=30_000, LIMIT=256_000;
+    static final int PART=30_000, LIMIT=512_000;
     private final ByteArrayOutputStream data=new ByteArrayOutputStream();
     private int total=-1;
     byte[] accept(int offset,int length,byte[] chunk){

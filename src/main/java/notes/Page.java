@@ -4,7 +4,7 @@ import java.io.*;
 import java.util.Arrays;
 
 final class Page {
-    static final int W=132,H=176,ROWS=11,COUNT=4,MAX=16;
+    static final int W=132,H=176,ROWS=11,COUNT=4,MAX=32;
     private static final int[] COLORS={0,0xff29243b,0xff88533f,0xffd84052,0xffef8039,0xffffcb49,
             0xff70ba52,0xff157e70,0xff52cdda,0xff4272cb,0xff844bba,0xffed86ac,0xffb1c2d5,
             0xffd8f6ea,0xfffff0cc,0xffffffff};

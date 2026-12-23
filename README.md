@@ -29,13 +29,23 @@ Right-click in the air to edit a held note. Use it on a surface to place it. Rig
 
 ## Pages and editing
 
-- Notes start with four pages. A note can hold 1–16 pages of eleven rows each.
-- On the Noteblock, use the **+** and trash icons beside the counter to add or delete a page. On the Advanced Noteblock, open the panels and scroll down in the left panel with the mouse wheel or drag the gold scrollbar. The **Page settings**, **+ Add page** and **Delete page** controls are below Lines. New pages appear after the current one.
-- Use the bottom arrows to turn pages. Click the page counter to change templates, toggle editor sounds for the session or delete a page. Deleting a page and clearing a drawing both require confirmation.
+- Notes start with four pages, or fewer if the server limit is lower. Each page has eleven rows.
+- On the Noteblock, use the **+** and trash icons on the right edge. On the Advanced Noteblock, scroll down in the left panel to **Sound**, **Template**, **+ Add page** and **Delete page**. The Sound switch applies to both editors for this session.
+- Use the bottom arrows to turn pages. Click the counter to choose a template. New pages appear after the current page. Page deletion is immediate. Undo restores the page while the editor is open. The final page cannot be deleted. Clear art still asks for confirmation.
 - **Default** keeps the original ruled checklist. Try Blank, Lined, Checklist, Grid, Dotted, Shopping or Blueprint. The template affects the current page and preserves existing text and drawings.
 - Click a row to type. Enter moves down. Click a checkbox to strike through a completed task and uncheck it to restore the text.
 - Undo with Ctrl+Z and redo with Ctrl+Y or Ctrl+Shift+Z. The buttons under the paper do the same thing. Up to 32 changes are kept while the editor is open.
 - **Done** or Escape saves and closes the editor. In a dialog, Escape cancels the dialog first.
+
+## Page limit
+
+On first launch the mod creates `config/advancednotes.properties`. Edit the file in the server directory for multiplayer, or in your Minecraft instance for singleplayer. Restart after changing it.
+
+```properties
+maxPages=16
+```
+
+The same limit applies to both notebooks. Choose 1–32. The server sends its limit to all players. Lowering it keeps longer notes readable and editable, but blocks new pages until the count drops below the limit.
 
 ## Advanced controls
 
@@ -47,11 +57,11 @@ Right-click in the air to edit a held note. Use it on a surface to place it. Rig
 - **Fill** changes a connected area or replaces a color across the drawing. **Eraser → Clear art** leaves text intact.
 - The drawing area is 132 × 176 pixels. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
 
-[Page settings](docs/pages.png) · [Basic Noteblock](docs/noteblock.png) · [Color wheel in 1.4.0](docs/color-wheel.png)
+[Held models](docs/held.png) · [Advanced controls](docs/pages.png) · [Basic Noteblock](docs/noteblock.png) · [Color wheel in 1.4.0](docs/color-wheel.png)
 
 ## Compatibility
 
-Version 1.4 reads notes from 1.0–1.3. Update the server and clients together. Older versions cannot open notes saved in the new format. Back up worlds before changing versions.
+Version 1.5 reads notes from 1.0–1.4. Update the server and clients together. Older versions cannot open notes saved in the new format. Back up worlds before changing versions.
 
 Placed notes are shared. If someone else saves first, the server rejects the older edit. Stay near the note until you save. Notes are not private or filtered by Minecraft chat moderation.
 

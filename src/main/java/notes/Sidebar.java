@@ -5,7 +5,7 @@ final class Sidebar {
     static final int X=-90,Y=-25,WIDTH=74,HEIGHT=227;
     static final int PRIMARY=36,SECONDARY=55,OPTIONS=52,INK=89,PAPER=107,
         PALETTE=127,HEX=166,APPLY=184,LINES=206;
-    static final int HEADER=21,PAGE_OPTIONS=239,ADD_PAGE=256,DELETE_PAGE=273;
+    static final int HEADER=21,SOUND=239,TEMPLATE=257,ADD_PAGE=274,DELETE_PAGE=291;
     static final int MAX_SCROLL=DELETE_PAGE+21-HEIGHT,TRACK=HEIGHT-HEADER-4;
     static final int THUMB=TRACK*TRACK/(TRACK+MAX_SCROLL);
     static int thumbTop(int scroll){return HEADER+2+scroll*(TRACK-THUMB)/MAX_SCROLL;}

@@ -34,7 +34,13 @@ public class Notes implements ModInitializer {
     static final Map<ServerPlayerEntity,Session> sessions = new WeakHashMap<>();
     static final int LIMIT = Transfer.LIMIT;
 
+    static int maxPages=NoteConfig.DEFAULT;
     public void onInitialize() {
+        var config=net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("advancednotes.properties");
+        try { maxPages=NoteConfig.load(config); }
+        catch(java.io.IOException | IllegalArgumentException ex){
+            org.slf4j.LoggerFactory.getLogger("advancednotes").warn("Cannot read {}. Using {} pages.",config,maxPages,ex);
+        }
         Registry.register(Registries.RECIPE_SERIALIZER,id("copy_note"),CopyRecipe.SERIALIZER);
         register("noteblock",BASIC);
         register("advanced_noteblock",PRO);
@@ -51,7 +57,8 @@ public class Notes implements ModInitializer {
                 data=session.upload.accept(edit.offset,edit.total,edit.data);
                 if(data==null)return;
                 boolean advanced=session.sheet!=null ? session.sheet.getCachedState().isOf(PRO) : session.stack.isOf(PRO.asItem());
-                Page.decode(data,advanced);
+                if(Page.decode(data,advanced).length>NoteConfig.allowed(maxPages,session.before))
+                    throw new java.io.IOException("Page limit exceeded");
             } catch(java.io.IOException | IllegalArgumentException invalid){
                 sessions.remove(p);
                 p.sendMessage(Text.literal("Invalid note. Changes were not saved."),false);
@@ -75,11 +82,11 @@ public class Notes implements ModInitializer {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries->entries.add(item));
     }
 
-    record Edit(long token,boolean advanced,byte[] data) implements CustomPayload {
-        static final Id<Edit> ID=new Id<>(id("edit_v4"));
+    record Edit(long token,boolean advanced,int limit,byte[] data) implements CustomPayload {
+        static final Id<Edit> ID=new Id<>(id("edit_v5"));
         static final PacketCodec<RegistryByteBuf,Edit> CODEC=PacketCodec.of(
-            (e,b)->{b.writeLong(e.token); b.writeBoolean(e.advanced); b.writeByteArray(e.data);},
-            b->new Edit(b.readLong(),b.readBoolean(),b.readByteArray(LIMIT)));
+            (e,b)->{b.writeLong(e.token); b.writeBoolean(e.advanced); b.writeByte(e.limit); b.writeByteArray(e.data);},
+            b->new Edit(b.readLong(),b.readBoolean(),b.readUnsignedByte(),b.readByteArray(LIMIT)));
         public Id<Edit> getId(){return ID;}
     }
 
@@ -101,12 +108,12 @@ public class Notes implements ModInitializer {
     static void open(ServerPlayerEntity p,Pad pad,Sheet sheet,Hand hand,ItemStack stack,byte[] data){
         if(p.isSpectator() || data.length>LIMIT) return;
         if(!ServerPlayNetworking.canSend(p,Edit.ID)){
-            p.sendMessage(Text.literal("Install matching Advanced Notes 1.4 on both client and server."),false);
+            p.sendMessage(Text.literal("Install matching Advanced Notes 1.5 on both client and server."),false);
             return;
         }
         long token=p.getRandom().nextLong();
         sessions.put(p,new Session(token,sheet,hand,stack,data,new Transfer()));
-        ServerPlayNetworking.send(p,new Edit(token,pad==PRO,data));
+        ServerPlayNetworking.send(p,new Edit(token,pad==PRO,maxPages,data));
     }
 
     record Session(long token,Sheet sheet,Hand hand,ItemStack stack,byte[] before,Transfer upload){

@@ -51,6 +51,8 @@ public class Editor implements ClientModInitializer {
             this.edit=edit;
             pro=edit.advanced();
             pages=Page.decode(edit.data(),pro);
+            if(edit.limit()<1 || edit.limit()>MAX)throw new IOException("Invalid page limit");
+            if(edit.data().length==0 && pages.length>edit.limit())pages=Arrays.copyOf(pages,edit.limit());
             initial=Page.encode(pages);
             p=pages[0];
         }
@@ -223,8 +225,14 @@ public class Editor implements ClientModInitializer {
         boolean expanded;
         int scroll,grab=-1;
         double wheelOffset;
+        void deletePage(){
+            if(pages.length==1)return;
+            remember();
+            pages=Page.remove(pages,index);
+            go(Math.min(index,pages.length-1));
+        }
         void addPage(){
-            if(pages.length>=MAX)return;
+            if(pages.length>=edit.limit())return;
             remember();
             pages=Page.insert(pages,index+1);
             go(index+1);
@@ -360,18 +368,17 @@ public class Editor implements ClientModInitializer {
             fit(g,(index+1)+"/"+pages.length,6,H+12,29,WHITE);
             label(g,">",38,H+12,WHITE);
             if(!pro){
-                pageIcon(g,48,true,pages.length<MAX);
-                pageIcon(g,63,false,pages.length>1);
+                pageIcon(g,H/2-15,true,pages.length<edit.limit());
+                pageIcon(g,H/2+3,false,pages.length>1);
             }
-            int undo=pro?50:78,redo=pro?79:99;
-            fit(g,"Undo",undo,H+12,pro?24:18,history.available(false)?WHITE:0xffcbac82);
-            fit(g,"Redo",redo,H+12,pro?24:18,history.available(true)?WHITE:0xffcbac82);
-            fit(g,"Done",pro?110:120,H+12,pro?25:19,GOLD);
+            fit(g,"Undo",50,H+12,24,history.available(false)?WHITE:0xffcbac82);
+            fit(g,"Redo",79,H+12,24,history.available(true)?WHITE:0xffcbac82);
+            fit(g,"Done",110,H+12,25,GOLD);
         }
-        void pageIcon(DrawContext g,int x,boolean plus,boolean enabled){
-            int y=H+10;
+        void pageIcon(DrawContext g,int y,boolean plus,boolean enabled){
+            int x=W+17;
             int color=enabled?(plus?GOLD:0xffffb598):0xffaf8a65;
-            panel(g,x,y,12,12,0xff56361f);
+            panel(g,x-1,y-1,14,14,0xff56361f);
             if(plus){
                 g.fill(x+5,y+2,x+7,y+10,color);
                 g.fill(x+2,y+5,x+10,y+7,color);
@@ -415,9 +422,9 @@ public class Editor implements ClientModInitializer {
             for(int j=0;j<7;j++)for(int k=0;k<7;k++)
                 if((ICONS[tool][j]&(64>>k))!=0)g.fill(6+k,6+j,7+k,7+j,DARK);
             label(g,TOOLS[tool],18,6,DARK);
-            g.fill(70,HEADER+2,73,HEADER+2+TRACK,DARK);
+            g.fill(WIDTH-1,HEADER+2,WIDTH,HEADER+2+TRACK,DARK);
             int thumb=thumbTop(scroll);
-            g.fill(70,thumb,73,thumb+THUMB,grabbing()?WHITE:GOLD);
+            g.fill(WIDTH-1,thumb,WIDTH,thumb+THUMB,grabbing()?WHITE:GOLD);
         }
         void settingsPanel(DrawContext g,int x,int y){
 
@@ -479,8 +486,9 @@ public class Editor implements ClientModInitializer {
             toggle(g,x,y,LINES,"Lines",p.ruled);
             g.fill(5,225,69,226,0xff63586f);
             fit(g,"Page "+(index+1)+"/"+pages.length,6,228,61,GOLD);
-            field(g,x,y,PAGE_OPTIONS,"Page settings",false,55);
-            if(pages.length<MAX)field(g,x,y,ADD_PAGE,"+ Add page",false,55);
+            toggle(g,x,y,SOUND,"Sound",sounds);
+            field(g,x,y,TEMPLATE,"Template...",false,55);
+            if(pages.length<edit.limit())field(g,x,y,ADD_PAGE,"+ Add page",false,55);
             else label(g,"Max pages",9,ADD_PAGE+4,0xffaea4bc);
             if(pages.length>1)field(g,x,y,DELETE_PAGE,"Delete page",false,55);
             else label(g,"Last page",9,DELETE_PAGE+4,0xffaea4bc);
@@ -539,9 +547,10 @@ public class Editor implements ClientModInitializer {
                 }
                 if(Sidebar.row(x,y,PRIMARY))return;
             }
-            if(Sidebar.row(x,y,PAGE_OPTIONS)){dialogs.show(Pages);return;}
+            if(Sidebar.row(x,y,SOUND)){sounds=!sounds;return;}
+            if(Sidebar.row(x,y,TEMPLATE)){dialogs.show(Templates);return;}
             if(Sidebar.row(x,y,ADD_PAGE)){addPage();return;}
-            if(Sidebar.row(x,y,DELETE_PAGE) && pages.length>1){dialogs.show(Delete);return;}
+            if(Sidebar.row(x,y,DELETE_PAGE)){deletePage();return;}
             if(Sidebar.row(x,y,APPLY)){
                 if(hex!=null)applyHex();
                 else if(x<41)dialogs.show(WheelMenu);
@@ -594,13 +603,15 @@ public class Editor implements ClientModInitializer {
                 click();settingClick(x-X,local+scroll,button);return true;
             }
             hex=null;fonts=false;
+            if(!pro && x>=W+16 && x<W+30){
+                if(y>=H/2-16 && y<H/2-2){addPage();return true;}
+                if(y>=H/2+2 && y<H/2+16){deletePage();return true;}
+            }
             if(y>=H+8 && y<H+24 && x>=-10 && x<W+8){
-                if(x>=(pro?106:119))close();
-                else if(x>=(pro?76:98))restore(true);
-                else if(x>=(pro?47:77))restore(false);
-                else if(!pro && x>=62){if(pages.length>1)dialogs.show(Delete);}
-                else if(!pro && x>=47)addPage();
-                else if(x>=4 && x<35)dialogs.show(Pages);
+                if(x>=106)close();
+                else if(x>=76)restore(true);
+                else if(x>=47)restore(false);
+                else if(x>=4 && x<35)dialogs.show(Templates);
                 else go(Math.floorMod(index+(x<4?-1:1),pages.length));
                 return true;
             }

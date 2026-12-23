@@ -29,7 +29,7 @@ class NotebookTest {
         }
         assertArrayEquals(source,result);
         var restored=Page.decode(result,true);
-        assertEquals(16,restored.length);
+        assertEquals(Page.MAX,restored.length);
         assertArrayEquals(source,Page.encode(restored));
         assertEquals(65,restored[15].styles[10][79]);
         assertEquals(Page.Template.Dotted,restored[15].template);
@@ -42,7 +42,7 @@ class NotebookTest {
         assertNull(t.accept(0,40000,new byte[Transfer.PART]));
         assertThrows(IllegalArgumentException.class,()->t.accept(0,40000,new byte[Transfer.PART]));
         assertThrows(IllegalArgumentException.class,()->t.accept(Transfer.PART,31000,new byte[1000]));
-        assertThrows(IOException.class,()->Page.decode(new byte[]{4,17},true));
+        assertThrows(IOException.class,()->Page.decode(new byte[]{4,33},true));
         assertThrows(IOException.class,()->Page.decode(new byte[]{4,0},true));
     }
     @Test void undoRedoRestoresPageAndBranches() throws IOException {

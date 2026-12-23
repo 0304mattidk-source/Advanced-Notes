@@ -8,7 +8,7 @@ import static notes.Editor.Book.*;
 import static notes.Page.*;
 
 final class Dialogs {
-    enum Mode { Pages, Templates, Style, ShapesMenu, WheelMenu, Delete, Clear }
+    enum Mode { Templates, Style, ShapesMenu, WheelMenu, Clear }
     private final Editor.Book b;
     private Mode mode;
     private final Wheel wheel=new Wheel();
@@ -33,16 +33,6 @@ final class Dialogs {
         choices.clear();
         Page p=b.p;
         switch(mode){
-            case Pages -> {
-                if(b.pages.length<MAX)add(29,"Add page after",false,()->{
-                    b.addPage();close();
-                });
-                add(49,"Template: "+p.template,false,()->show(Mode.Templates));
-                add(69,b.sounds?"Sounds: on":"Sounds: off",b.sounds,()->{b.sounds=!b.sounds;layout();});
-                if(b.pages.length>1)add(89,"Delete this page",false,()->show(Mode.Delete));
-                if(b.history.available(false))add(109,"Undo",false,()->{close();b.restore(false);});
-                if(b.history.available(true))add(129,"Redo",false,()->{close();b.restore(true);});
-            }
             case Templates -> {
                 for(var t:Template.values())add(21+16*t.ordinal(),t.name(),p.template==t,()->{
                     b.remember();p.template=t;p.ruled=t==Template.Default || t==Template.Lined || t==Template.Shopping;
@@ -64,20 +54,18 @@ final class Dialogs {
                 for(Shapes s:Shapes.values())add(25+s.ordinal()*21,s.name(),s==b.shape,()->{b.shape=s;layout();});
                 if(b.shape!=Shapes.Arrow)add(116,b.solid?"Solid":"Outline",b.solid,()->{b.solid=!b.solid;layout();});
             }
-            case Delete,Clear -> add(95,mode==Mode.Delete?"Delete page":"Clear drawing",false,()->{
+            case Clear -> add(95,"Clear drawing",false,()->{
                 b.remember();
-                if(mode==Mode.Delete){
-                    b.pages=Page.remove(b.pages,b.index);b.go(Math.min(b.index,b.pages.length-1));
-                }else{java.util.Arrays.fill(p.pixels,(byte)0);p.landscape=false;}
+                java.util.Arrays.fill(p.pixels,(byte)0);p.landscape=false;
                 close();
             });
             case WheelMenu -> choices.add(new Choice(10,153,53,"Apply",true,()->{
                 if(b.applyColor(wheel.color()))close();
             }));
         }
-        boolean cancel=mode==Mode.Clear || mode==Mode.Delete || mode==Mode.WheelMenu;
+        boolean cancel=mode==Mode.Clear || mode==Mode.WheelMenu;
         choices.add(new Choice(69,153,53,cancel?"Cancel":"Back",false,()->{
-            if(mode==Mode.Templates)show(Mode.Pages);else close();
+            close();
         }));
     }
     private void changeRows(byte[] values){
@@ -92,17 +80,16 @@ final class Dialogs {
         g.getMatrices().translate(0,0,50);
         b.panel(g,2,2,128,172,DARK);
         String title=switch(mode){
-            case Pages -> "Page "+(b.index+1)+" of "+b.pages.length;
             case ShapesMenu -> "Shapes";
             case Style -> "Text style";
             case Templates -> "Page template";
-            case Delete,Clear -> "Confirm deletion";
+            case Clear -> "Confirm deletion";
             case WheelMenu -> "Color wheel";
         };
         b.fit(g,title,10,9,112,GOLD);
-        if(mode==Mode.Delete || mode==Mode.Clear){
-            b.fit(g,mode==Mode.Delete?"Delete page "+(b.index+1)+"?":"Erase all strokes?",10,43,112,WHITE);
-            b.fit(g,mode==Mode.Delete?"Includes all artwork.":"Text will stay.",10,59,112,WHITE);
+        if(mode==Mode.Clear){
+            b.fit(g,"Erase all strokes?",10,43,112,WHITE);
+            b.fit(g,"Text will stay.",10,59,112,WHITE);
         }
         if(mode==Mode.WheelMenu)renderWheel(g);
         for(Choice c:choices){
