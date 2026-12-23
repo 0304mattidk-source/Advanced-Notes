@@ -5,6 +5,10 @@ import java.util.Arrays;
 
 final class Page {
     static final int W=176,H=132,ROWS=11,COUNT=4;
+    private static final int[] COLORS={0,0xff29243b,0xff88533f,0xffd84052,0xffef8039,0xffffcb49,
+            0xff70ba52,0xff157e70,0xff52cdda,0xff4272cb,0xff844bba,0xffed86ac,0xffb1c2d5,
+            0xffd8f6ea,0xfffff0cc,0xffffffff};
+    final int[] palette=COLORS.clone();
     int paper=14,ink=1,font,checked;
     boolean ruled=true;
     String[] lines=new String[ROWS];
@@ -14,8 +18,9 @@ final class Page {
     static byte[] encode(Page[] pages) throws IOException {
         var buffer=new ByteArrayOutputStream();
         try(var out=new DataOutputStream(buffer)){
-            out.writeByte(1);
+            out.writeByte(2);
             for(Page p:pages){
+                for(int i=1;i<=15;i++) out.writeInt(p.palette[i]);
                 out.writeByte(p.paper);
                 out.writeByte(p.ink);
                 out.writeByte(p.font);
@@ -36,8 +41,13 @@ final class Page {
         Arrays.setAll(pages,i->new Page());
         if(bytes.length==0) return pages;
         try(var in=new DataInputStream(new ByteArrayInputStream(bytes))){
-            if(in.readUnsignedByte()!=1) throw new IOException();
+            int version=in.readUnsignedByte();
+            if(version!=1 && version!=2) throw new IOException();
             for(Page p:pages){
+                if(version==2) for(int i=1;i<=15;i++){
+                    int color=in.readInt();
+                    if(advanced) p.palette[i]=color|0xff000000;
+                }
                 int paper=in.readUnsignedByte(),ink=in.readUnsignedByte(),font=in.readUnsignedByte();
                 if(paper<1 || paper>15 || ink<1 || ink>15 || font>3) throw new IOException();
                 p.checked=in.readUnsignedShort();

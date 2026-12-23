@@ -27,9 +27,13 @@ Each note has four pages of eleven rows. Click a row to type, press Enter to mov
 
 ## Advanced controls
 
-- Click Paper to cycle colors, or right-click a palette swatch for a specific paper color. Toggle Lines independently per page.
-- Text mode sets the page ink and switches between Regular, Bold, Italic and Uniform. Styles that would overflow an existing row are skipped.
-- Select Pencil, Brush, Eraser, Line, Box or Fill on the right. Click Size to change width. Brush uses a round tip. Box toggles between solid and outline. Fill changes a connected area or replaces a color across the drawing. Clear art keeps the text.
+- Both side panels start closed. Click the top left arrow for settings and the top right arrow for tools. Click either arrow again to hide its panel.
+- Choose Paper or Ink (Paint for drawing), then click a swatch. Right-click a swatch to set the paper directly. Toggle Lines independently per page.
+- To customize a palette slot, select it, click the hex field, type six RGB digits or paste a value such as #36BCA9, then click Apply or press Enter. Escape cancels. This recolors every use of that slot on the current page, including existing strokes. Undo restores the previous color.
+- In Text mode, open the Font dropdown for Regular, Bold, Italic or Uniform. Fonts that would overflow an existing row are disabled.
+- Select Pencil, Brush, Eraser, Line, Box or Fill on the right. Drag the size slider from 1 to 9 pixels in odd steps. Brush uses a round tip. Box toggles between solid and outline. Fill changes a connected area or replaces a color across the drawing. Clear art keeps the text.
 - Drawing and text are separate. The drawing area is 176 × 132 pixels per page.
+
+Version 1.1 reads notes from 1.0. Update the server and clients together. Older versions cannot open notes saved in the new format.
 
 Placed notes are shared. If someone else saves first, the server rejects the older edit. Stay near the note until you save. Notes are not private or filtered by Minecraft chat moderation.

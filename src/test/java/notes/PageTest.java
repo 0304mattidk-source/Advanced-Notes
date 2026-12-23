@@ -34,7 +34,30 @@ class PageTest {
     @Test void rejectsInvalidInput() throws IOException {
         byte[] bytes=Page.encode(Page.decode(new byte[0],false));
         assertThrows(IOException.class,()->Page.decode(Arrays.copyOf(bytes,10),true));
-        bytes[1]=-1;
+        bytes[61]=-1;
         assertThrows(IOException.class,()->Page.decode(bytes,true));
+    }
+
+    @Test void upgradesExistingNotesWithIndependentPalettes() throws IOException {
+        var buffer=new java.io.ByteArrayOutputStream();
+        var legacy=new java.io.DataOutputStream(buffer);
+        legacy.writeByte(1);
+        for(int i=0;i<4;i++){
+            legacy.write(new byte[]{14,1,0,0,1,1});
+            legacy.writeUTF("Old note "+i);
+            for(int j=1;j<11;j++)legacy.writeUTF("");
+            legacy.writeBoolean(true);
+            legacy.writeByte(0x32);
+            legacy.write(new byte[176*132/2-1]);
+        }
+        var pages=Page.decode(buffer.toByteArray(),true);
+        pages[0].palette[3]=0xff5678aa;
+        var result=Page.decode(Page.encode(pages),true);
+        assertEquals(0xff5678aa,result[0].palette[3]);
+        assertEquals(0xffd84052,result[1].palette[3]);
+        assertEquals("Old note 3",result[3].lines[0]);
+        assertEquals(3,result[0].pixels[1]);
+        assertEquals(2,result[0].pixels[0]);
+        assertEquals(1,result[0].checked);
     }
 }
