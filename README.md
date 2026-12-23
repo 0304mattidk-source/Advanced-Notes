@@ -25,12 +25,13 @@ Find both items under Tools & Utilities or use these shapeless recipes.
 
 Collect paper to unlock the Noteblock recipe or a book to unlock Advanced Noteblock. To **copy** a note, craft a written note and an unused blank of the same type together. Take the copy from the output and retrieve the original from the grid. This special recipe depends on the note contents and may be hidden in recipe viewers.
 
-Right-click in the air to edit a held note. Use it on a surface to place it. Right-click a placed note to edit it. Breaking it returns the note with its contents.
+Both notes use their original flat icons in the hotbar and inventory and appear in 3D when held. Right-click in the air to edit a held note. Use it on a surface to place it. Right-click a placed note to edit it. Breaking it returns the note with its contents.
 
 ## Pages and editing
 
 - Notes start with four pages, or fewer if the server limit is lower. Each page has eleven rows.
 - On the Noteblock, use the **+** and trash icons on the right edge. On the Advanced Noteblock, scroll down in the left panel to **Sound**, **Template**, **+ Add page** and **Delete page**. The Sound switch applies to both editors for this session.
+- Scroll to **Links...** at the bottom of Settings for the creator’s Modrinth, GitHub and CurseForge profiles. Minecraft asks for confirmation before opening a page in your browser.
 - Use the bottom arrows to turn pages. Click the counter to choose a template. New pages appear after the current page. Page deletion is immediate. Undo restores the page while the editor is open. The final page cannot be deleted. Clear art still asks for confirmation.
 - **Default** keeps the original ruled checklist. Try Blank, Lined, Checklist, Grid, Dotted, Shopping or Blueprint. The template affects the current page and preserves existing text and drawings.
 - Click a row to type. Enter moves down. Click a checkbox to strike through a completed task and uncheck it to restore the text.
@@ -57,7 +58,7 @@ The same limit applies to both notebooks. Choose 1–32. The server sends its li
 - **Fill** changes a connected area or replaces a color across the drawing. **Eraser → Clear art** leaves text intact.
 - The drawing area is 132 × 176 pixels. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
 
-[Held models](docs/held.png) · [Advanced controls](docs/pages.png) · [Basic Noteblock](docs/noteblock.png) · [Color wheel in 1.4.0](docs/color-wheel.png)
+[Held models](docs/held.png) · [Advanced controls](docs/pages.png) · [Creator links](docs/links.png) · [Basic Noteblock](docs/noteblock.png) · [Color wheel in 1.4.0](docs/color-wheel.png)
 
 ## Compatibility
 

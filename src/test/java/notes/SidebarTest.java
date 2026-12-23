@@ -23,10 +23,15 @@ class SidebarTest {
         }
     }
 
+    @Test void adjacentButtonsHaveFourPixelGaps(){
+        for(int[] group:new int[][]{{PRIMARY,SECONDARY},{INK,PAPER},{HEX,APPLY,LINES},{SOUND,TEMPLATE,ADD_PAGE,DELETE_PAGE,LINKS}})
+            for(int i=1;i<group.length;i++)assertEquals(4,group[i]-group[i-1]-15);
+    }
+
     @Test void controlRowsDoNotOverlap(){
         for(int y=0;y<HEIGHT+MAX_SCROLL;y++){
             int hits=swatch(6,y)==0?0:1;
-            for(int top:new int[]{PRIMARY,SECONDARY,INK,PAPER,HEX,APPLY,LINES,SOUND,TEMPLATE,ADD_PAGE,DELETE_PAGE})
+            for(int top:new int[]{PRIMARY,SECONDARY,INK,PAPER,HEX,APPLY,LINES,SOUND,TEMPLATE,ADD_PAGE,DELETE_PAGE,LINKS})
                 if(row(6,y,top))hits++;
             assertTrue(hits<=1);
         }
@@ -42,8 +47,8 @@ class SidebarTest {
             assertTrue(Math.abs(i-scrollAt(thumbTop(i)))<=1);
             assertTrue(thumbTop(i)>=HEADER && thumbTop(i)+THUMB<=HEIGHT);
         }
-        assertTrue(PAPER-MAX_SCROLL>=HEADER);
-        for(int y:new int[]{SOUND,TEMPLATE,ADD_PAGE,DELETE_PAGE}){
+        assertTrue(PALETTE-1-MAX_SCROLL>=HEADER);
+        for(int y:new int[]{SOUND,TEMPLATE,ADD_PAGE,DELETE_PAGE,LINKS}){
             assertTrue(y-MAX_SCROLL>=HEADER);
             assertTrue(y-MAX_SCROLL+15<=HEIGHT);
         }

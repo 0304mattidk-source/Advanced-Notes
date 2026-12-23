@@ -17,6 +17,7 @@ import static org.lwjgl.glfw.GLFW.*;
 
 public class Editor implements ClientModInitializer {
     public void onInitializeClient(){
+        NoteModels.register();
         ClientPlayNetworking.registerGlobalReceiver(Notes.Edit.ID,(edit,ctx)->{
             try {ctx.client().setScreen(new Book(edit));}
             catch(IOException e){ctx.player().sendMessage(Text.literal("Cannot read this note."),false);}
@@ -475,14 +476,13 @@ public class Editor implements ClientModInitializer {
             String rgb=String.format(Locale.ROOT,"%06X",p.palette[slot()]&0xffffff);
             field(g,x,y,HEX,"#"+(hex==null?rgb:hex+(hex.length()<6?"_":"")),hex!=null,54);
             if(hex==null){
-                panel(g,5,APPLY,34,15,MID);
+                panel(g,5,APPLY,33,15,MID);
                 fit(g,"Wheel",8,APPLY+4,28,WHITE);
                 panel(g,42,APPLY,27,15,picking?GOLD:MID);
                 fit(g,"Pick",46,APPLY+4,20,picking?DARK:WHITE);
             }
             else if(hex.length()==6)colorRow(g,x,y,APPLY,"Apply",0xff000000|Integer.parseInt(hex,16),true);
             else label(g,"6 digits",9,APPLY+4,WHITE);
-            g.fill(5,202,69,203,0xff63586f);
             toggle(g,x,y,LINES,"Lines",p.ruled);
             g.fill(5,225,69,226,0xff63586f);
             fit(g,"Page "+(index+1)+"/"+pages.length,6,228,61,GOLD);
@@ -492,11 +492,12 @@ public class Editor implements ClientModInitializer {
             else label(g,"Max pages",9,ADD_PAGE+4,0xffaea4bc);
             if(pages.length>1)field(g,x,y,DELETE_PAGE,"Delete page",false,55);
             else label(g,"Last page",9,DELETE_PAGE+4,0xffaea4bc);
+            field(g,x,y,LINKS,"Links...",false,55);
             if(fonts){
                 g.getMatrices().push();
                 g.getMatrices().translate(0,0,10);
-                panel(g,4,OPTIONS-1,66,62,DARK);
-                for(int i=0;i<FONTS.length;i++)field(g,x,y,OPTIONS+i*15,FONTS[i],i==p.font,55);
+                panel(g,4,OPTIONS-1,66,(FONTS.length-1)*STEP+17,DARK);
+                for(int i=0;i<FONTS.length;i++)field(g,x,y,OPTIONS+i*STEP,FONTS[i],i==p.font,55);
                 g.getMatrices().pop();
             }
         }
@@ -542,7 +543,7 @@ public class Editor implements ClientModInitializer {
         void settingClick(int x,int y,int button){
             if(fonts){
                 fonts=false;
-                for(int i=0;i<FONTS.length;i++)if(Sidebar.row(x,y,OPTIONS+15*i)){
+                for(int i=0;i<FONTS.length;i++)if(Sidebar.row(x,y,OPTIONS+STEP*i)){
                     remember();format(-1,i);return;
                 }
                 if(Sidebar.row(x,y,PRIMARY))return;
@@ -551,10 +552,11 @@ public class Editor implements ClientModInitializer {
             if(Sidebar.row(x,y,TEMPLATE)){dialogs.show(Templates);return;}
             if(Sidebar.row(x,y,ADD_PAGE)){addPage();return;}
             if(Sidebar.row(x,y,DELETE_PAGE)){deletePage();return;}
+            if(Sidebar.row(x,y,LINKS)){dialogs.show(Links);return;}
             if(Sidebar.row(x,y,APPLY)){
                 if(hex!=null)applyHex();
-                else if(x<41)dialogs.show(WheelMenu);
-                else picking=!picking;
+                else if(x<38)dialogs.show(WheelMenu);
+                else if(x>=42)picking=!picking;
                 return;
             }
             hex=null;

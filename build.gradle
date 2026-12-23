@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.10.5' }
-version='1.5.0+1.21.1'
+version='1.5.1+1.21.1'
 group='dev.advancednotes'
 dependencies {
  minecraft 'com.mojang:minecraft:1.21.1'

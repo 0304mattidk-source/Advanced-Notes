@@ -8,7 +8,23 @@ import static notes.Editor.Book.*;
 import static notes.Page.*;
 
 final class Dialogs {
-    enum Mode { Templates, Style, ShapesMenu, WheelMenu, Clear }
+    enum Mode { Templates, Style, ShapesMenu, WheelMenu, Clear, Links }
+    private enum Profile {
+        Modrinth("https://modrinth.com/user/0304m",0xff46d573),
+        GitHub("https://github.com/0304mattidk-source",0xff000000),
+        CurseForge("https://www.curseforge.com/members/0304m/projects",0xfff16436);
+
+        final String url;
+        final int color;
+        final net.minecraft.util.Identifier icon;
+        Profile(String url,int color){
+            this.url=url;
+            this.color=color;
+            icon=Notes.id("textures/gui/"+name().toLowerCase(Locale.ROOT)+".png");
+        }
+        int top(){return 29+38*ordinal();}
+        boolean hit(int x,int y){return x>=10 && x<122 && y>=top() && y<top()+30;}
+    }
     private final Editor.Book b;
     private Mode mode;
     private final Wheel wheel=new Wheel();
@@ -51,8 +67,8 @@ final class Dialogs {
                 add(95,"Checked",(p.checked&(1<<b.row))!=0,()->{b.check();layout();});
             }
             case ShapesMenu -> {
-                for(Shapes s:Shapes.values())add(25+s.ordinal()*21,s.name(),s==b.shape,()->{b.shape=s;layout();});
-                if(b.shape!=Shapes.Arrow)add(116,b.solid?"Solid":"Outline",b.solid,()->{b.solid=!b.solid;layout();});
+                for(Shapes s:Shapes.values())add(25+s.ordinal()*22,s.name(),s==b.shape,()->{b.shape=s;layout();});
+                if(b.shape!=Shapes.Arrow)add(113,b.solid?"Solid":"Outline",b.solid,()->{b.solid=!b.solid;layout();});
             }
             case Clear -> add(95,"Clear drawing",false,()->{
                 b.remember();
@@ -85,8 +101,18 @@ final class Dialogs {
             case Templates -> "Page template";
             case Clear -> "Confirm deletion";
             case WheelMenu -> "Color wheel";
+            case Links -> "Links";
         };
         b.fit(g,title,10,9,112,GOLD);
+        if(mode==Mode.Links)for(Profile profile:Profile.values()){
+            int top=profile.top();
+            b.panel(g,10,top,112,30,profile==Profile.GitHub?0xffeeeaf3:0xff25222f);
+            if(profile.hit(x,y))g.drawBorder(10,top,112,30,GOLD);
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            g.drawTexture(profile.icon,16,top+5,20,20,0f,0f,64,64,64,64);
+            com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+            b.fit(g,profile.name(),43,top+11,74,profile.color);
+        }
         if(mode==Mode.Clear){
             b.fit(g,"Erase all strokes?",10,43,112,WHITE);
             b.fit(g,"Text will stay.",10,59,112,WHITE);
@@ -114,6 +140,10 @@ final class Dialogs {
         b.label(g,String.format(Locale.ROOT,"#%06X",wheel.color()&0xffffff),48,136,WHITE);
     }
     void click(int x,int y){
+        if(mode==Mode.Links)for(Profile profile:Profile.values())if(profile.hit(x,y)){
+            net.minecraft.client.gui.screen.ConfirmLinkScreen.open(b,profile.url,false);
+            return;
+        }
         if(mode==Mode.WheelMenu){
             if(Math.hypot(x-66,y-67)<=46)drag=1;
             else if(y>=116 && y<=130 && x>=13 && x<=119)drag=2;

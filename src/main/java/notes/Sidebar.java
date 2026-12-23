@@ -3,12 +3,12 @@ package notes;
 /** Pixel positions relative to the upper left corner of the sliding panel. */
 final class Sidebar {
     static final int X=-90,Y=-25,WIDTH=74,HEIGHT=227;
-    static final int PRIMARY=36,SECONDARY=55,OPTIONS=52,INK=89,PAPER=107,
-        PALETTE=127,HEX=166,APPLY=184,LINES=206;
-    static final int HEADER=21,SOUND=239,TEMPLATE=257,ADD_PAGE=274,DELETE_PAGE=291;
-    static final int MAX_SCROLL=DELETE_PAGE+21-HEIGHT,TRACK=HEIGHT-HEADER-4;
+    static final int STEP=19,PRIMARY=36,SECONDARY=PRIMARY+STEP,OPTIONS=SECONDARY,INK=89,PAPER=INK+STEP,
+        PALETTE=131,HEX=170,APPLY=HEX+STEP,LINES=APPLY+STEP;
+    static final int HEADER=21,SOUND=239,TEMPLATE=SOUND+STEP,ADD_PAGE=TEMPLATE+STEP,DELETE_PAGE=ADD_PAGE+STEP,LINKS=DELETE_PAGE+STEP;
+    static final int MAX_SCROLL=LINKS+21-HEIGHT,TRACK=HEIGHT-HEADER-4;
     static final int THUMB=TRACK*TRACK/(TRACK+MAX_SCROLL);
-    static int thumbTop(int scroll){return HEADER+2+scroll*(TRACK-THUMB)/MAX_SCROLL;}
+    static int thumbTop(int scroll){return HEADER+2+Math.round(scroll*(TRACK-THUMB)/(float)MAX_SCROLL);}
     static int scrollAt(int thumb){
         return Math.clamp(Math.round((thumb-HEADER-2)*MAX_SCROLL/(float)(TRACK-THUMB)),0,MAX_SCROLL);
     }
