@@ -35,7 +35,7 @@ final class Dialogs {
         switch(mode){
             case Pages -> {
                 if(b.pages.length<MAX)add(29,"Add page after",false,()->{
-                    b.remember();b.pages=Page.insert(b.pages,b.index+1);b.go(b.index+1);close();
+                    b.addPage();close();
                 });
                 add(49,"Template: "+p.template,false,()->show(Mode.Templates));
                 add(69,b.sounds?"Sounds: on":"Sounds: off",b.sounds,()->{b.sounds=!b.sounds;layout();});

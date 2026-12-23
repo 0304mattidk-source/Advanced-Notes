@@ -24,14 +24,28 @@ class SidebarTest {
     }
 
     @Test void controlRowsDoNotOverlap(){
-        for(int y=0;y<HEIGHT;y++){
+        for(int y=0;y<HEIGHT+MAX_SCROLL;y++){
             int hits=swatch(6,y)==0?0:1;
-            for(int top:new int[]{PRIMARY,SECONDARY,INK,PAPER,HEX,APPLY,LINES})
+            for(int top:new int[]{PRIMARY,SECONDARY,INK,PAPER,HEX,APPLY,LINES,PAGE_OPTIONS,ADD_PAGE,DELETE_PAGE})
                 if(row(6,y,top))hits++;
             assertTrue(hits<=1);
         }
         for(int i=0;i<5;i++)assertEquals(1+2*i,sizeAt(11+i*13));
         assertEquals(1,sizeAt(-100));
         assertEquals(9,sizeAt(200));
+    }
+
+    @Test void scrollReachesPageButtonsAndClampsDrag(){
+        assertEquals(0,scrollAt(-50));
+        assertEquals(MAX_SCROLL,scrollAt(HEIGHT+100));
+        for(int i=0;i<=MAX_SCROLL;i++){
+            assertTrue(Math.abs(i-scrollAt(thumbTop(i)))<=1);
+            assertTrue(thumbTop(i)>=HEADER && thumbTop(i)+THUMB<=HEIGHT);
+        }
+        assertTrue(INK-MAX_SCROLL>=HEADER);
+        for(int y:new int[]{PAGE_OPTIONS,ADD_PAGE,DELETE_PAGE}){
+            assertTrue(y-MAX_SCROLL>=HEADER);
+            assertTrue(y-MAX_SCROLL+15<=HEIGHT);
+        }
     }
 }

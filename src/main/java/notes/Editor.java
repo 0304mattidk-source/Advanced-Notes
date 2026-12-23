@@ -221,6 +221,25 @@ public class Editor implements ClientModInitializer {
             }
         }
         boolean expanded;
+        int scroll,grab=-1;
+        double wheelOffset;
+        void addPage(){
+            if(pages.length>=MAX)return;
+            remember();
+            pages=Page.insert(pages,index+1);
+            go(index+1);
+        }
+        @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
+            if(!expanded || progress<1 || dialogs.open() || sliding || grabbing() || picking ||
+                mx<left+X || mx>=left+X+WIDTH || my<top+Y || my>=top+Y+HEIGHT)return false;
+            fonts=false;
+            wheelOffset-=vertical*24;
+            int units=(int)wheelOffset;
+            wheelOffset-=units;
+            scroll=Math.clamp(scroll+units,0,MAX_SCROLL);
+            return true;
+        }
+        boolean grabbing(){return grab>=0;}
         float progress;
         long lastFrame=System.nanoTime();
         float slide(){return progress*progress*(3-2*progress);}
@@ -235,7 +254,13 @@ public class Editor implements ClientModInitializer {
                 g.enableScissor(0,0,left-13,height);
                 g.getMatrices().push();
                 g.getMatrices().translate(left+X+(-X-12)*hidden,top+Y,0);
-                settingsPanel(g,x-X,y-Y);
+                settingsHeader(g);
+                g.getMatrices().pop();
+                g.enableScissor(0,top+Y+HEADER,left-13,top+Y+HEIGHT);
+                g.getMatrices().push();
+                g.getMatrices().translate(left+X+(-X-12)*hidden,top+Y-scroll,0);
+                settingsPanel(g,y-Y<HEADER?-1:x-X,y-Y+scroll);
+                g.disableScissor();
                 g.getMatrices().pop();
                 g.disableScissor();
                 g.enableScissor(left+W+13,0,width,height);
@@ -331,16 +356,31 @@ public class Editor implements ClientModInitializer {
             g.fill(84,-30,92,-25,0xff68411f);
             g.fill(79,-21,97,-17,metal);
             g.getMatrices().pop();
-            panel(g,-8,-21,23,14,MID);
-            fit(g,"Page",-6,-18,19,WHITE);
-            panel(g,117,-21,23,14,MID);
-            label(g,"+",126,-18,pages.length<MAX?GOLD:WHITE);
             label(g,"<",-5,H+12,WHITE);
             fit(g,(index+1)+"/"+pages.length,6,H+12,29,WHITE);
             label(g,">",38,H+12,WHITE);
-            fit(g,"Undo",50,H+12,24,history.available(false)?WHITE:0xffcbac82);
-            fit(g,"Redo",79,H+12,24,history.available(true)?WHITE:0xffcbac82);
-            label(g,"Done",110,H+12,GOLD);
+            if(!pro){
+                pageIcon(g,48,true,pages.length<MAX);
+                pageIcon(g,63,false,pages.length>1);
+            }
+            int undo=pro?50:78,redo=pro?79:99;
+            fit(g,"Undo",undo,H+12,pro?24:18,history.available(false)?WHITE:0xffcbac82);
+            fit(g,"Redo",redo,H+12,pro?24:18,history.available(true)?WHITE:0xffcbac82);
+            fit(g,"Done",pro?110:120,H+12,pro?25:19,GOLD);
+        }
+        void pageIcon(DrawContext g,int x,boolean plus,boolean enabled){
+            int y=H+10;
+            int color=enabled?(plus?GOLD:0xffffb598):0xffaf8a65;
+            panel(g,x,y,12,12,0xff56361f);
+            if(plus){
+                g.fill(x+5,y+2,x+7,y+10,color);
+                g.fill(x+2,y+5,x+10,y+7,color);
+            }else{
+                g.fill(x+5,y+1,x+7,y+2,color);
+                g.fill(x+2,y+3,x+10,y+4,color);
+                g.drawBorder(x+3,y+5,6,6,color);
+                g.fill(x+5,y+6,x+7,y+9,color);
+            }
         }
 
         int slot(){return paperMode?p.paper:tool==0?p.ink:paint;}
@@ -369,12 +409,17 @@ public class Editor implements ClientModInitializer {
             g.fill(54,at+2,66,at+13,DARK);
             g.fill(55,at+3,65,at+12,color);
         }
-        void settingsPanel(DrawContext g,int x,int y){
+        void settingsHeader(DrawContext g){
             panel(g,0,0,WIDTH,HEIGHT,0xff322c40);
             panel(g,0,0,WIDTH,19,GOLD);
             for(int j=0;j<7;j++)for(int k=0;k<7;k++)
                 if((ICONS[tool][j]&(64>>k))!=0)g.fill(6+k,6+j,7+k,7+j,DARK);
             label(g,TOOLS[tool],18,6,DARK);
+            g.fill(70,HEADER+2,73,HEADER+2+TRACK,DARK);
+            int thumb=thumbTop(scroll);
+            g.fill(70,thumb,73,thumb+THUMB,grabbing()?WHITE:GOLD);
+        }
+        void settingsPanel(DrawContext g,int x,int y){
 
             if(tool==0){
                 label(g,"Font",6,24,WHITE);
@@ -432,6 +477,13 @@ public class Editor implements ClientModInitializer {
             else label(g,"6 digits",9,APPLY+4,WHITE);
             g.fill(5,202,69,203,0xff63586f);
             toggle(g,x,y,LINES,"Lines",p.ruled);
+            g.fill(5,225,69,226,0xff63586f);
+            fit(g,"Page "+(index+1)+"/"+pages.length,6,228,61,GOLD);
+            field(g,x,y,PAGE_OPTIONS,"Page settings",false,55);
+            if(pages.length<MAX)field(g,x,y,ADD_PAGE,"+ Add page",false,55);
+            else label(g,"Max pages",9,ADD_PAGE+4,0xffaea4bc);
+            if(pages.length>1)field(g,x,y,DELETE_PAGE,"Delete page",false,55);
+            else label(g,"Last page",9,DELETE_PAGE+4,0xffaea4bc);
             if(fonts){
                 g.getMatrices().push();
                 g.getMatrices().translate(0,0,10);
@@ -487,6 +539,9 @@ public class Editor implements ClientModInitializer {
                 }
                 if(Sidebar.row(x,y,PRIMARY))return;
             }
+            if(Sidebar.row(x,y,PAGE_OPTIONS)){dialogs.show(Pages);return;}
+            if(Sidebar.row(x,y,ADD_PAGE)){addPage();return;}
+            if(Sidebar.row(x,y,DELETE_PAGE) && pages.length>1){dialogs.show(Delete);return;}
             if(Sidebar.row(x,y,APPLY)){
                 if(hex!=null)applyHex();
                 else if(x<41)dialogs.show(WheelMenu);
@@ -528,28 +583,30 @@ public class Editor implements ClientModInitializer {
                 click();expanded=!expanded;fonts=false;hex=null;return true;
             }
             if(progress==1 && expanded && x>=X && x<X+WIDTH && y>=Y && y<Y+HEIGHT){
-                click();settingClick(x-X,y-Y,button);return true;
-            }
-            hex=null;fonts=false;
-            if(y>=-22 && y< -6){
-                if(x>=-9 && x<16){dialogs.show(Pages);click();return true;}
-                if(x>=116 && x<=141){
-                    if(pages.length<MAX){remember();pages=Page.insert(pages,index+1);go(index+1);}
-                    else dialogs.show(Pages);
+                int local=y-Y;
+                if(local<HEADER)return true;
+                if(x-X>=69){
+                    fonts=false;
+                    grab=local-thumbTop(scroll);
+                    if(grab<0 || grab>=THUMB){grab=THUMB/2;scroll=scrollAt(local-grab);}
                     return true;
                 }
+                click();settingClick(x-X,local+scroll,button);return true;
             }
+            hex=null;fonts=false;
             if(y>=H+8 && y<H+24 && x>=-10 && x<W+8){
-                if(x>=106)close();
-                else if(x>=76)restore(true);
-                else if(x>=47)restore(false);
+                if(x>=(pro?106:119))close();
+                else if(x>=(pro?76:98))restore(true);
+                else if(x>=(pro?47:77))restore(false);
+                else if(!pro && x>=62){if(pages.length>1)dialogs.show(Delete);}
+                else if(!pro && x>=47)addPage();
                 else if(x>=4 && x<35)dialogs.show(Pages);
                 else go(Math.floorMod(index+(x<4?-1:1),pages.length));
                 return true;
             }
             if(expanded && progress==1 && Math.abs(x-W-30)<15){
                 for(int i=0;i<7;i++)if(Math.abs(y-center(i))<15){
-                    click();tool=i;paperMode=tool==3;return true;
+                    click();scroll=0;wheelOffset=0;tool=i;paperMode=tool==3;return true;
                 }
             }
             if(x<0 || y<0 || x>=W || y>=H)return false;
@@ -574,9 +631,10 @@ public class Editor implements ClientModInitializer {
             }
             return true;
         }
-        public boolean mouseReleased(double x,double y,int b){selecting=sliding=dragging=false;dialogs.release();return true;}
+        public boolean mouseReleased(double x,double y,int b){grab=-1;selecting=sliding=dragging=false;dialogs.release();return true;}
         public boolean mouseDragged(double x,double y,int button,double dx,double dy){
             if(dialogs.open()){dialogs.move((int)x-left,(int)y-top);return true;}
+            if(grabbing()){scroll=scrollAt((int)y-top-Y-grab);return true;}
             if(sliding){size((int)x-left-X);return true;}
             if(selecting){point((int)x-left,(int)y-top);return true;}
             if(!dragging)return false;

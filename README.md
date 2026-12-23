@@ -29,8 +29,9 @@ Right-click in the air to edit a held note. Use it on a surface to place it. Rig
 
 ## Pages and editing
 
-- Notes start with four pages. Press **+** to insert a page after the current one. A note can hold 1–16 pages of eleven rows each.
-- Use the bottom arrows to turn pages. Click **Page** or the counter to change templates, toggle editor sounds for the session or delete a page. Deleting a page and clearing a drawing both require confirmation.
+- Notes start with four pages. A note can hold 1–16 pages of eleven rows each.
+- On the Noteblock, use the **+** and trash icons beside the counter to add or delete a page. On the Advanced Noteblock, open the panels and scroll down in the left panel with the mouse wheel or drag the gold scrollbar. The **Page settings**, **+ Add page** and **Delete page** controls are below Lines. New pages appear after the current one.
+- Use the bottom arrows to turn pages. Click the page counter to change templates, toggle editor sounds for the session or delete a page. Deleting a page and clearing a drawing both require confirmation.
 - **Default** keeps the original ruled checklist. Try Blank, Lined, Checklist, Grid, Dotted, Shopping or Blueprint. The template affects the current page and preserves existing text and drawings.
 - Click a row to type. Enter moves down. Click a checkbox to strike through a completed task and uncheck it to restore the text.
 - Undo with Ctrl+Z and redo with Ctrl+Y or Ctrl+Shift+Z. The buttons under the paper do the same thing. Up to 32 changes are kept while the editor is open.
@@ -46,7 +47,7 @@ Right-click in the air to edit a held note. Use it on a surface to place it. Rig
 - **Fill** changes a connected area or replaces a color across the drawing. **Eraser → Clear art** leaves text intact.
 - The drawing area is 132 × 176 pixels. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
 
-![Color wheel and brightness control](docs/color-wheel.png)
+[Page settings](docs/pages.png) · [Basic Noteblock](docs/noteblock.png) · [Color wheel in 1.4.0](docs/color-wheel.png)
 
 ## Compatibility
 
