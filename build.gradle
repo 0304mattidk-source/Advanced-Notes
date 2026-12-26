@@ -1,12 +1,31 @@
 plugins { id 'fabric-loom' version '1.10.5' }
-version='1.5.2+1.21.1'
+def mc = providers.gradleProperty('mc').getOrElse('1.21.1')
+def targets = [
+    '1.21.1': [yarn:3, api:'0.116.1'],
+    '1.21': [yarn:9, api:'0.102.0'],
+    '1.20.6': [yarn:3, api:'0.100.8']
+]
+def target = targets[mc]
+if (!target) throw new GradleException("Unknown Minecraft version: $mc")
+version="1.5.3+${mc}"
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version:project.version, minecraft:mc) }
+    if (mc == '1.20.6') {
+        eachFile { file ->
+            file.path = file.path.replace('advancednotes/recipe/', 'advancednotes/recipes/')
+                .replace('advancednotes/advancement/', 'advancednotes/advancements/')
+        }
+    }
+}
 group='dev.advancednotes'
 dependencies {
- minecraft 'com.mojang:minecraft:1.21.1'
- mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+ minecraft "com.mojang:minecraft:$mc"
+ mappings "net.fabricmc:yarn:${mc}+build.${target.yarn}:v2"
  modImplementation 'net.fabricmc:fabric-loader:0.16.14'
- modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.1+1.21.1'
+ modImplementation "net.fabricmc.fabric-api:fabric-api:${target.api}+${mc}"
 }
+sourceSets.main.java.srcDir(mc == '1.20.6' ? 'src/legacy/java' : 'src/modern/java')
 java { sourceCompatibility = targetCompatibility = JavaVersion.VERSION_21 }
 
 dependencies {

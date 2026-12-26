@@ -141,7 +141,7 @@ final class Dialogs {
     }
     void click(int x,int y){
         if(mode==Mode.Links)for(Profile profile:Profile.values())if(profile.hit(x,y)){
-            net.minecraft.client.gui.screen.ConfirmLinkScreen.open(b,profile.url,false);
+            net.minecraft.client.gui.screen.ConfirmLinkScreen.open(b,profile.url);
             return;
         }
         if(mode==Mode.WheelMenu){

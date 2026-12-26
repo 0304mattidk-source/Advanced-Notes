@@ -1,9 +1,17 @@
 name: Build Advanced Notes
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['1.21.1', '1.21', '1.20.6']
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,11 +22,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
-      - run: gradle build
+      - run: gradle build -Pmc=${{ matrix.mc }}
+      - run: python3 .github/scripts/verify_jar.py ${{ matrix.mc }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Advanced-Notes-1.21.1
-          path: build/libs/advanced-notes-*.jar
+          name: Advanced-Notes-${{ matrix.mc }}
+          path: build/libs/advanced-notes-*+${{ matrix.mc }}.jar
           if-no-files-found: error
 
   release:
@@ -28,24 +37,43 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/download-artifact@v5
         with:
-          name: Advanced-Notes-1.21.1
+          pattern: Advanced-Notes-*
+          merge-multiple: true
           path: dist
-      - name: Publish Fabric JAR
+      - name: Publish Fabric JARs
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           jars=(dist/advanced-notes-*.jar)
-          test "${#jars[@]}" -eq 1
-          unzip -tq "${jars[0]}"
+          test "${#jars[@]}" -eq 3
+          for jar in "${jars[@]}"; do
+            unzip -tq "$jar"
+            mc=$(unzip -p "$jar" fabric.mod.json | jq -r '.depends.minecraft')
+            [[ "$jar" == *"+$mc.jar" ]]
+          done
           tag="build-${GITHUB_RUN_NUMBER}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "${jars[0]}" --clobber
+            gh release upload "$tag" "${jars[@]}" --clobber
           else
-            gh release create "$tag" "${jars[0]}" --target "$GITHUB_SHA" \
-              --title "Advanced Notes • Fabric 1.21.1 • Build #$GITHUB_RUN_NUMBER" \
-              --notes "Download the JAR under Assets. Requires Java 21, Fabric Loader and Fabric API for Minecraft 1.21.1 on both client and server."
+            gh release create "$tag" "${jars[@]}" --target "$GITHUB_SHA" \
+              --title "Advanced Notes • Fabric • Build #$GITHUB_RUN_NUMBER" \
+              --notes "Choose one JAR matching your Minecraft version. Requires Java 21, Fabric Loader and Fabric API on both client and server."
+          fi
+      - name: Refresh README downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/downloads.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- README.md; then
+            git add README.md
+            git commit -m "Update download links for build $GITHUB_RUN_NUMBER"
+            git push origin HEAD:main
           fi

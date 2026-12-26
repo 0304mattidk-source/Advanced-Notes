@@ -6,6 +6,36 @@
 [![Latest release](https://img.shields.io/github/v/release/0304mattidk-source/Advanced-Notes?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/releases)
 [![License](https://img.shields.io/github/license/0304mattidk-source/Advanced-Notes?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/blob/main/LICENSE)
 
+<!-- downloads:start -->
+## Downloads
+
+Choose **one JAR** for your Minecraft version. Install it with [Fabric API](https://modrinth.com/mod/fabric-api/versions) on both the client and server.
+
+| Minecraft | Advanced Notes | Build | Fabric |
+| --- | --- | --- | --- |
+| **1.21.1** | 1.5.2 | #16 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-16/advanced-notes-1.5.2%2B1.21.1.jar) |
+
+<details>
+<summary>Previous builds (11)</summary>
+
+| Minecraft | Advanced Notes | Build | Fabric |
+| --- | --- | --- | --- |
+| **1.21.1** | 1.5.2 | #15 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-15/advanced-notes-1.5.2%2B1.21.1.jar) |
+| **1.21.1** | 1.5.2 | #14 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-14/advanced-notes-1.5.2%2B1.21.1.jar) |
+| **1.21.1** | 1.5.1 | #13 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-13/advanced-notes-1.5.1%2B1.21.1.jar) |
+| **1.21.1** | 1.5.0 | #12 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-12/advanced-notes-1.5.0%2B1.21.1.jar) |
+| **1.21.1** | 1.4.1 | #11 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-11/advanced-notes-1.4.1%2B1.21.1.jar) |
+| **1.21.1** | 1.4.0 | #10 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-10/advanced-notes-1.4.0%2B1.21.1.jar) |
+| **1.21.1** | 1.3.0 | #9 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-9/advanced-notes-1.3.0%2B1.21.1.jar) |
+| **1.21.1** | 1.2.1 | #8 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-8/advanced-notes-1.2.1%2B1.21.1.jar) |
+| **1.21.1** | 1.2.0 | #7 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-7/advanced-notes-1.2.0%2B1.21.1.jar) |
+| **1.21.1** | 1.1.0 | #6 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-6/advanced-notes-1.1.0%2B1.21.1.jar) |
+| **1.21.1** | 1.0.0 | #5 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-5/advanced-notes-1.0.0%2B1.21.1.jar) |
+
+</details>
+
+<!-- downloads:end -->
+
 Keep your build list beside your storage room. Sketch the floor plan on the next page, then take the board with you when you head out for supplies.
 
 ![a screenshot of the advanced noteblock](https://cdn.modrinth.com/data/GyfrU8u6/images/8a26dc3150d07badac2fdebb148e24ab11dd1060.png)
@@ -56,7 +86,7 @@ To share a plan, craft a written note with an unused blank note of the same type
 
 ## Installation
 
-Install **Advanced Notes** and [Fabric API](https://modrinth.com/mod/fabric-api) on the client and on the server for multiplayer. Use Minecraft **1.21.1**, Fabric Loader **0.16.14 or newer** and Java **21**. No Create dependency is required.
+Install **Advanced Notes** and [Fabric API](https://modrinth.com/mod/fabric-api) on the client and on the server for multiplayer. Match the Minecraft version in the [download table](#downloads). Use Fabric Loader **0.16.14 or newer** and Java **21**. No Create dependency is required.
 
 ## Editing shortcuts
 

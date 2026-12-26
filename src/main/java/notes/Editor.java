@@ -168,7 +168,7 @@ public class Editor implements ClientModInitializer {
                 var run=Text.literal(p.lines[r].substring(i,j)).withColor(visibleInk(style&15)&0xffffff);
                 if((style&64)!=0)run.formatted(Formatting.UNDERLINE);
                 int font=(style>>4)&3;
-                if(font==3)run.styled(s->s.withFont(net.minecraft.util.Identifier.ofVanilla("uniform")));
+                if(font==3)run.styled(s->s.withFont(net.minecraft.util.Identifier.of("minecraft","uniform")));
                 else if(font!=0)run.formatted(font==1?Formatting.BOLD:Formatting.ITALIC);
                 result.append(run);
                 i=j;
