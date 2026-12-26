@@ -13,13 +13,16 @@ Choose **one JAR** for your Minecraft version. Install it with [Fabric API](http
 
 | Minecraft | Advanced Notes | Build | Fabric |
 | --- | --- | --- | --- |
-| **1.21.1** | 1.5.2 | #16 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-16/advanced-notes-1.5.2%2B1.21.1.jar) |
+| **1.21.1** | 1.5.3 | #17 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-17/advanced-notes-1.5.3%2B1.21.1.jar) |
+| **1.21** | 1.5.3 | #17 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-17/advanced-notes-1.5.3%2B1.21.jar) |
+| **1.20.6** | 1.5.3 | #17 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-17/advanced-notes-1.5.3%2B1.20.6.jar) |
 
 <details>
-<summary>Previous builds (11)</summary>
+<summary>Previous builds (12)</summary>
 
 | Minecraft | Advanced Notes | Build | Fabric |
 | --- | --- | --- | --- |
+| **1.21.1** | 1.5.2 | #16 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-16/advanced-notes-1.5.2%2B1.21.1.jar) |
 | **1.21.1** | 1.5.2 | #15 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-15/advanced-notes-1.5.2%2B1.21.1.jar) |
 | **1.21.1** | 1.5.2 | #14 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-14/advanced-notes-1.5.2%2B1.21.1.jar) |
 | **1.21.1** | 1.5.1 | #13 | [Download JAR](https://github.com/0304mattidk-source/Advanced-Notes/releases/download/build-13/advanced-notes-1.5.1%2B1.21.1.jar) |
