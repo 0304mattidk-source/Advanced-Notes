@@ -64,7 +64,7 @@ Install **Advanced Notes** and [Fabric API](https://modrinth.com/mod/fabric-api)
 - **Ctrl+A** selects text. Use **Ctrl+C**, **Ctrl+X** and **Ctrl+V** for plain text.
 - **Done** or **Esc** saves and closes the editor. If a dialog is open, **Esc** closes that first.
 
-## More from 0304m
+## More from 0304mattidk-source
 
 [![0304m on Modrinth](https://img.shields.io/badge/Modrinth-0304m-168346?style=for-the-badge&labelColor=0d1117&logo=modrinth&logoColor=white)](https://modrinth.com/user/0304m)
 [![0304mattidk-source on GitHub](https://img.shields.io/badge/GitHub-0304mattidk--source-51466b?style=for-the-badge&labelColor=0d1117&logo=github&logoColor=white)](https://github.com/0304mattidk-source)
