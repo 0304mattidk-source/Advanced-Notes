@@ -1,80 +1,71 @@
+
 # Advanced Notes
+
+![Modrinth Downloads](https://img.shields.io/modrinth/dt/GyfrU8u6?style=for-the-badge&labelColor=0d1117&logo=modrinth&logoColor=white)
+![CurseForge Downloads](https://img.shields.io/curseforge/dt/1897836?style=for-the-badge&labelColor=0d1117&color=c84920&logo=curseforge&logoColor=white)
 [![Latest release](https://img.shields.io/github/v/release/0304mattidk-source/Advanced-Notes?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/releases)
 [![License](https://img.shields.io/github/license/0304mattidk-source/Advanced-Notes?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/0304mattidk-source/Advanced-Notes/total?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/0304mattidk-source/Advanced-Notes/build.yml?style=for-the-badge&labelColor=0d1117)](https://github.com/0304mattidk-source/Advanced-Notes/actions)
 
-A Minecraft 1.21.1 Fabric mod for writable checklists and pixel drawings. No Create dependency.
+Keep your build list beside your storage room. Sketch the floor plan on the next page, then take the board with you when you head out for supplies.
 
-![Advanced Notes editor](docs/editor.png)
+![a screenshot of the advanced noteblock](https://cdn.modrinth.com/data/GyfrU8u6/images/8a26dc3150d07badac2fdebb148e24ab11dd1060.png)
 
-## Install
+## Using your notes
 
-Use Java 21, Fabric Loader 0.16.14 or newer and Fabric API for 1.21.1. Install Fabric API and the Advanced Notes JAR in the mods folder on the client and the dedicated server. For singleplayer, install both on the client.
+Right-click in the air to write. Use the board on a surface to place it, then right-click it to edit. Break it to take the note and its contents with you.
 
-Download the JAR directly from [the latest release](https://github.com/0304mattidk-source/Advanced-Notes/releases/latest) under Assets. Each successful push build on main publishes a new release. To build locally, run `./gradlew build` (Windows `gradlew.bat build`). The output goes to `build/libs`.
+- **Noteblock** gives you a lined checklist. A box appears when you type on a row. Tick it to strike through a finished task.
+- **Advanced Noteblock** adds drawing and formatting. Click the right arrow to open both panels. Pick a tool on the right and adjust it on the left.
 
-## Play
+On advanced pages, **Checkboxes** under **Lines** lets you hide the boxes and restore them later. **Match checkbox color with text color** is off by default. Turn it on to match the first visible character in each row.
 
-Find both items under Tools & Utilities or use these shapeless recipes.
+![A advanced noteblock placed besides a storage chest](https://cdn.modrinth.com/data/GyfrU8u6/images/1d5b653282bccc61dc6f594b0fb6a50b487507c7.png)
 
-| Item | Ingredients |
-| --- | --- |
-| Noteblock | Book, paper, iron nugget |
-| Advanced Noteblock | Book, diamond, feather |
+## Tools
 
-Collect paper to unlock the Noteblock recipe or a book to unlock Advanced Noteblock. To **copy** a note, craft a written note and an unused blank of the same type together. Take the copy from the output and retrieve the original from the grid. This special recipe depends on the note contents and may be hidden in recipe viewers.
+![Text, Pencil, Brush, Eraser, Line, Shapes and Fill](https://cdn.modrinth.com/data/GyfrU8u6/images/757e0ab75c7f4c042b2de91c460b9e61a63a5d08.png)
 
-Both notes use their original flat icons in the hotbar and inventory and appear in 3D when held. Right-click in the air to edit a held note. Use it on a surface to place it. Right-click a placed note to edit it. Breaking it returns the note with its contents.
+The list follows the icons from left to right.
 
-## Pages and editing
+1. **Text** — Type a note or select a few words to change their color, font or underline. Use **Style** to resize or align a whole row.
+2. **Pencil** — Draw fine details by hand, like a path between two landmarks.
+3. **Brush** — Paint broader strokes. Use the size slider to change the width.
+4. **Eraser** — Remove strokes without touching your text. **Clear art** removes the entire drawing after confirmation.
+5. **Line** — Drag between two points to draw a straight line.
+6. **Shapes** — Draw rectangles, ellipses, triangles and arrows. Choose an outline or a solid shape where available.
+7. **Fill** — Flood a connected area or use **Replace** to change one color everywhere in the drawing.
 
-- Notes start with four pages, or fewer if the server limit is lower. Each page has eleven rows.
-- On the Noteblock, use the **+** and trash icons on the right edge. On the Advanced Noteblock, scroll down in the left panel to **Sound**, **Template**, **+ Add page** and **Delete page**. The Sound switch applies to both editors for this session.
-- Scroll to **Links...** at the bottom of Settings for the creator’s Modrinth, GitHub and CurseForge profiles. Minecraft asks for confirmation before opening a page in your browser.
-- Use the bottom arrows to turn pages. Click the counter to choose a template. New pages appear after the current page. Page deletion is immediate. Undo restores the page while the editor is open. The final page cannot be deleted. Clear art still asks for confirmation.
-- **Default** keeps the original ruled checklist. Try Blank, Lined, Checklist, Grid, Dotted, Shopping or Blueprint. The template affects the current page and preserves existing text and drawings.
-- Click a row to type. Enter moves down. Click a checkbox to strike through a completed task and uncheck it to restore the text.
-- Checkboxes appear only on rows with text. In Advanced Settings, **Checkboxes** below **Lines** hides or restores boxes and strikethroughs on the current page. **Match checkbox color with text color** is off by default. When enabled, the border and tick follow the first non-space character. Selecting a template restores its default checkbox visibility.
-- Undo with Ctrl+Z and redo with Ctrl+Y or Ctrl+Shift+Z. The buttons under the paper do the same thing. Up to 32 changes are kept while the editor is open.
-- **Done** or Escape saves and closes the editor. In a dialog, Escape cancels the dialog first.
+To reuse a color, choose **Pick** and click the paper, a stroke or a letter. You can also enter a six-digit HEX code or choose a shade on the color wheel.
 
-## Page limit
+## One page for each part of the build
 
-On first launch the mod creates `config/advancednotes.properties`. Edit the file in the server directory for multiplayer, or in your Minecraft instance for singleplayer. Restart after changing it.
+Use **Shopping** for supplies, **Blueprint** for a floor plan or **Blank** for freehand sketches. You can also choose Default, Lined, Checklist, Grid or Dotted. Switching templates keeps existing text and drawings.
 
-```properties
-maxPages=16
-```
+Use the bottom arrows to turn pages. Add or delete pages with the buttons on the basic board or scroll down in the advanced settings. If you delete a page by accident, press **Ctrl+Z** before closing the editor.
 
-The same limit applies to both notebooks. Choose 1–32. The server sends its limit to all players. Lowering it keeps longer notes readable and editable, but blocks new pages until the count drops below the limit.
+![a advanced noteblock with the blueprint template](https://cdn.modrinth.com/data/GyfrU8u6/images/ed4516689c3675cced972c5dfba4bf560f2cdf6e.png)
 
-## Advanced controls
+## Crafting
 
-- Click the arrow on the right edge to slide both panels out. Choose a tool on the right and adjust it on the left.
-- **Text** supports mouse selection across rows, Shift + arrows, Ctrl+A, and plain-text copy, cut and paste. The font dropdown, text color and underline apply to selected characters and future typing. Under **Style**, size and alignment apply to entire selected rows. Long lines scale to fit.
-- Choose **Text color**, **Paint** or **Paper color**. Click a swatch, enter a six-digit HEX code, or open **Wheel**. Drag on the disk for hue and saturation, then adjust brightness below. Apply to confirm. Custom colors use a free slot in the 15-color palette on that page.
-- Choose **Pick** and click a stroke, text or the paper to sample its color. Escape cancels. Right-clicking a swatch sets the paper color directly.
-- Pencil, Brush and Line preview their stroke. Size ranges from 1 to 9 pixels in odd steps. **Shapes** draws rectangles, ellipses, triangles and arrows. Click the shape name under the size slider to change shapes or switch between solid and outline where available.
-- **Fill** changes a connected area or replaces a color across the drawing. **Eraser → Clear art** leaves text intact.
-- The drawing area is 132 × 176 pixels. Older landscape drawings keep their 176 × 132 grid centered on the sheet. Clear art switches the page to portrait drawing.
+Both recipes are shapeless. Put the ingredients anywhere in the crafting grid.
 
-[Held models](docs/held.png) · [Advanced controls](docs/pages.png) · [Creator links](docs/links.png) · [Basic Noteblock](docs/noteblock.png) · [Color wheel in 1.4.0](docs/color-wheel.png)
+- **Noteblock** — 1 book, 1 paper and 1 iron nugget.
+- **Advanced Noteblock** — 1 book, 1 diamond and 1 feather.
 
-## Compatibility
+To share a plan, craft a written note with an unused blank note of the same type. Take the copy from the output and collect the original from the grid.
 
-Version 1.5 reads notes from 1.0–1.4. Update the server and clients together. Older versions cannot open notes saved in the new format. Back up worlds before changing versions.
+## Installation
 
-Placed notes are shared. If someone else saves first, the server rejects the older edit. Stay near the note until you save. Notes are not private or filtered by Minecraft chat moderation.
+Install **Advanced Notes** and [Fabric API](https://modrinth.com/mod/fabric-api) on the client and on the server for multiplayer. Use Minecraft **1.21.1**, Fabric Loader **0.16.14 or newer** and Java **21**. No Create dependency is required.
 
-### 1.4.0 compatibility checks
+## Editing shortcuts
 
-These Fabric development clients loaded a Minecraft 1.21.1 world with an integrated server. Each run checked registration of all three recipes, copying with the original retained, page editing, undo and redo, and a 187,720-byte note sent to the server and read back from the inventory.
+- **Ctrl+Z** undoes a change, including a deleted page. **Ctrl+Y** or **Ctrl+Shift+Z** redoes it.
+- **Ctrl+A** selects text. Use **Ctrl+C**, **Ctrl+X** and **Ctrl+V** for plain text.
+- **Done** or **Esc** saves and closes the editor. If a dialog is open, **Esc** closes that first.
 
-| Test run | Mods installed together |
-| --- | --- |
-| EMI | EMI 1.1.22, Sodium 0.6.13, Iris 1.8.8, Mod Menu 11.0.3 |
-| JEI | JEI 19.21.0.247 |
-| REI | Roughly Enough Items 16.0.799, Cloth Config 15.0.140, Architectury 13.0.8 |
+## More from 0304m
 
-Shader packs, recipe viewer search results, Create and remote multiplayer were outside these checks. None of the mods in the table are required.
+[![0304m on Modrinth](https://img.shields.io/badge/Modrinth-0304m-168346?style=for-the-badge&labelColor=0d1117&logo=modrinth&logoColor=white)](https://modrinth.com/user/0304m)
+[![0304mattidk-source on GitHub](https://img.shields.io/badge/GitHub-0304mattidk--source-51466b?style=for-the-badge&labelColor=0d1117&logo=github&logoColor=white)](https://github.com/0304mattidk-source)
+[![0304m on CurseForge](https://img.shields.io/badge/CurseForge-0304m-c84920?style=for-the-badge&labelColor=0d1117&logo=curseforge&logoColor=white)](https://www.curseforge.com/members/0304m/projects)
